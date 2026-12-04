@@ -64,8 +64,10 @@ class RegistracijosTestai(TestCase):
 
     def test_per_trumpas_slaptazodis_atmetamas(self):
         duomenys = {**self.duomenys, "slaptazodis1": "Ab1!", "slaptazodis2": "Ab1!"}
-        self.client.post(reverse("paskyros:registracija"), duomenys)
+        atsakymas = self.client.post(reverse("paskyros:registracija"), duomenys)
         self.assertFalse(Naudotojas.objects.exists())
+        # NR01: klaidos pranešimas lietuvių kalba
+        self.assertContains(atsakymas, "Slaptažodis per trumpas")
 
     def test_be_sutikimo_registruotis_negalima(self):
         duomenys = {k: v for k, v in self.duomenys.items() if k != "sutikimas"}

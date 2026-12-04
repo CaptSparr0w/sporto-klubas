@@ -111,9 +111,9 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 AUTH_USER_MODEL = "paskyros.Naudotojas"
 
 AUTH_PASSWORD_VALIDATORS = [
-    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 8}},
+    {"NAME": "paskyros.validators.MinimalusIlgisValidator", "OPTIONS": {"min_length": 8}},
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
-    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
+    {"NAME": "paskyros.validators.NeVienSkaiciaiValidator"},
 ]
 
 # Slaptažodžiai saugomi PBKDF2-SHA256 maiša su individualia druska (Django numatytasis).

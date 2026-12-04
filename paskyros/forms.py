@@ -7,7 +7,11 @@ from django.utils import timezone
 
 from .models import Naudotojas
 
-DATOS_LAUKAS = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
+# NR02: data įvedama ir rodoma formatu MMMM-MM-DD, nepriklausomai nuo naršyklės kalbos
+DATOS_LAUKAS = forms.DateInput(
+    attrs={"placeholder": "MMMM-MM-DD", "inputmode": "numeric", "maxlength": 10, "autocomplete": "bday"},
+    format="%Y-%m-%d",
+)
 
 
 TELEFONO_FORMATAS = re.compile(r"^\+?[0-9]{8,15}$")
