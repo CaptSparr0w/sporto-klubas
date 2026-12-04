@@ -1,0 +1,14 @@
+{% extends "bendra/base.html" %}
+{% block title %}Slaptažodžio atkūrimas{% endblock %}
+{% block content %}
+<div class="langas langas--siauras">
+  <h1>Slaptažodžio atkūrimas</h1>
+  <p>Įveskite registracijos el. pašto adresą – atsiųsime nuorodą naujam slaptažodžiui nustatyti.</p>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% include "bendra/_forma.html" with forma=forma %}
+    <button type="submit" class="mygtukas">Siųsti nuorodą</button>
+  </form>
+  <p class="nuorodos"><a href="{% url 'paskyros:prisijungimas' %}">Grįžti į prisijungimą</a></p>
+</div>
+{% endblock %}

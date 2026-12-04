@@ -1,0 +1,11 @@
+{% extends "bendra/base.html" %}
+{% block title %}Nuoroda negalioja{% endblock %}
+{% block content %}
+<div class="langas langas--siauras">
+  <h1>Nuoroda negalioja</h1>
+  <p>Nuoroda jau panaudota arba pasibaigė jos galiojimo laikas.</p>
+  <p>Paprašykite naujos nuorodos: <a href="{% url 'paskyros:slaptazodzio_priminimas' %}">slaptažodžio atkūrimas</a>
+  {% if user.is_authenticated %}arba siųskite patvirtinimo laišką iš naujo profilio lange{% else %}arba prisijunkite ir išsiųskite patvirtinimo laišką iš naujo{% endif %}.</p>
+  <a class="mygtukas" href="{% url 'bendra:pradzia' %}">Į pradžią</a>
+</div>
+{% endblock %}

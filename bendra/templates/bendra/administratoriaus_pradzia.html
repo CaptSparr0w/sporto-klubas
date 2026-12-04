@@ -1,0 +1,27 @@
+{% extends "bendra/base.html" %}
+{% block title %}Administravimas{% endblock %}
+{% block content %}
+<h1>Administravimas</h1>
+<div class="korteles">
+  <a class="kortele" href="{% url 'paskyros:naudotoju_sarasas' %}">
+    <h2>Naudotojai</h2>
+    <p>Klientų, trenerių ir administratorių paskyros, rolės.</p>
+  </a>
+  <a class="kortele" href="{% url 'tvarkarastis:index' %}">
+    <h2>Treniruočių tvarkaraštis</h2>
+    <p>Treniruočių kūrimas, redagavimas ir atšaukimas.</p>
+  </a>
+  <a class="kortele" href="{% url 'rezervacijos:index' %}">
+    <h2>Rezervacijos</h2>
+    <p>Klientų rezervacijų peržiūra ir valdymas.</p>
+  </a>
+  <a class="kortele" href="{% url 'narystes:index' %}">
+    <h2>Narystės</h2>
+    <p>Narystės planai, klientų narystės ir mokėjimai.</p>
+  </a>
+  <a class="kortele" href="{% url 'admin:index' %}">
+    <h2>Duomenų bazės peržiūra</h2>
+    <p>Django administravimo sritis (testavimui).</p>
+  </a>
+</div>
+{% endblock %}

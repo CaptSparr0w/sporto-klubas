@@ -1,0 +1,20 @@
+{% extends "bendra/base.html" %}
+{% block title %}{% if naujas %}Naujas naudotojas{% else %}Naudotojo redagavimas{% endif %}{% endblock %}
+{% block content %}
+<div class="langas langas--siauras">
+  <h1>{% if naujas %}Naujas naudotojas{% else %}{{ naudotojas.vardas }} {{ naudotojas.pavarde }}{% endif %}</h1>
+  {% if not naujas %}
+    <dl class="duomenys">
+      <dt>Registruota</dt><dd>{{ naudotojas.registruota_at|date:"Y-m-d H:i" }}</dd>
+      <dt>Paskutinis prisijungimas</dt><dd>{{ naudotojas.last_login|date:"Y-m-d H:i"|default:"–" }}</dd>
+      {% if naudotojas.laikinai_uzblokuota %}<dt>Prisijungimas</dt><dd>užblokuotas iki {{ naudotojas.blokuota_iki|date:"H:i" }}</dd>{% endif %}
+    </dl>
+  {% endif %}
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% include "bendra/_forma.html" with forma=forma %}
+    <button type="submit" class="mygtukas">Išsaugoti</button>
+    <a class="mygtukas mygtukas--antrinis" href="{% url 'paskyros:naudotoju_sarasas' %}">Atšaukti</a>
+  </form>
+</div>
+{% endblock %}

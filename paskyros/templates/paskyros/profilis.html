@@ -1,0 +1,21 @@
+{% extends "bendra/base.html" %}
+{% block title %}Profilis{% endblock %}
+{% block content %}
+<div class="langas langas--siauras">
+  <h1>Mano profilis</h1>
+  <dl class="duomenys">
+    <dt>El. paštas</dt><dd>{{ user.el_pastas }}</dd>
+    <dt>Rolė</dt><dd>{{ user.get_role_display }}</dd>
+    <dt>Paskyros būsena</dt><dd>{{ user.get_paskyros_busena_display }}</dd>
+    {% if user.gimimo_data %}<dt>Gimimo data</dt><dd>{{ user.gimimo_data|date:"Y-m-d" }}</dd>{% endif %}
+    <dt>Registruota</dt><dd>{{ user.registruota_at|date:"Y-m-d H:i" }}</dd>
+  </dl>
+  <h2>Keisti duomenis</h2>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% include "bendra/_forma.html" with forma=forma %}
+    <button type="submit" class="mygtukas">Išsaugoti</button>
+  </form>
+  <p class="nuorodos">Norėdami pakeisti el. pašto adresą, kreipkitės į administratorių.</p>
+</div>
+{% endblock %}

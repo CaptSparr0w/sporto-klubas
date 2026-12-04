@@ -1,0 +1,14 @@
+{% extends "bendra/base.html" %}
+{% block title %}Prisijungimo kodas{% endblock %}
+{% block content %}
+<div class="langas langas--siauras">
+  <h1>Prisijungimo kodas</h1>
+  <p>Išsiuntėme 6 skaitmenų kodą adresu <strong>{{ el_pastas }}</strong>. Įveskite jį, kad baigtumėte prisijungimą.</p>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% include "bendra/_forma.html" with forma=forma %}
+    <button type="submit" class="mygtukas">Patvirtinti</button>
+  </form>
+  <p class="nuorodos"><a href="{% url 'paskyros:prisijungimas' %}">Grįžti į prisijungimą</a></p>
+</div>
+{% endblock %}

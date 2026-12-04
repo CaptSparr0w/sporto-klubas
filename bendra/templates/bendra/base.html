@@ -1,0 +1,80 @@
+{% load static %}<!DOCTYPE html>
+<html lang="lt">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Sporto klubas{% endblock %} – Sporto klubo IS</title>
+  <link rel="stylesheet" href="{% static 'bendra/style.css' %}">
+</head>
+<body>
+<header class="virsus">
+  <div class="virsus__vidus">
+    <a class="logotipas" href="{% url 'bendra:pradzia' %}">Sporto klubas</a>
+    {% if user.is_authenticated %}
+      <nav class="meniu" aria-label="Pagrindinis meniu">
+        {% if user.yra_klientas %}
+          <a href="{% url 'bendra:kliento_pradzia' %}" class="{% if request.resolver_match.url_name == 'kliento_pradzia' %}aktyvus{% endif %}">Pradžia</a>
+          <a href="{% url 'rezervacijos:index' %}" class="{% if request.resolver_match.app_name == 'rezervacijos' %}aktyvus{% endif %}">Tvarkaraštis</a>
+          <a href="{% url 'narystes:index' %}" class="{% if request.resolver_match.app_name == 'narystes' %}aktyvus{% endif %}">Narystė</a>
+        {% elif user.yra_treneris %}
+          <a href="{% url 'bendra:trenerio_pradzia' %}" class="{% if request.resolver_match.url_name == 'trenerio_pradzia' %}aktyvus{% endif %}">Pradžia</a>
+          <a href="{% url 'tvarkarastis:index' %}" class="{% if request.resolver_match.app_name == 'tvarkarastis' %}aktyvus{% endif %}">Mano treniruotės</a>
+        {% elif user.yra_administratorius %}
+          <a href="{% url 'bendra:administratoriaus_pradzia' %}" class="{% if request.resolver_match.url_name == 'administratoriaus_pradzia' %}aktyvus{% endif %}">Pradžia</a>
+          <a href="{% url 'paskyros:naudotoju_sarasas' %}" class="{% if 'naudotoj' in request.resolver_match.url_name %}aktyvus{% endif %}">Naudotojai</a>
+          <a href="{% url 'tvarkarastis:index' %}" class="{% if request.resolver_match.app_name == 'tvarkarastis' %}aktyvus{% endif %}">Tvarkaraštis</a>
+          <a href="{% url 'rezervacijos:index' %}" class="{% if request.resolver_match.app_name == 'rezervacijos' %}aktyvus{% endif %}">Rezervacijos</a>
+          <a href="{% url 'narystes:index' %}" class="{% if request.resolver_match.app_name == 'narystes' %}aktyvus{% endif %}">Narystės</a>
+        {% endif %}
+      </nav>
+      <div class="naudotojas">
+        <a href="{% url 'paskyros:profilis' %}" class="{% if request.resolver_match.url_name == 'profilis' %}aktyvus{% endif %}">{{ user.vardas }} {{ user.pavarde }}</a>
+        <span class="zyme">{{ user.get_role_display }}</span>
+        <form method="post" action="{% url 'paskyros:atsijungimas' %}">
+          {% csrf_token %}
+          <button type="submit" class="mygtukas mygtukas--antrinis">Atsijungti</button>
+        </form>
+      </div>
+    {% endif %}
+  </div>
+</header>
+
+<main class="turinys">
+  {% if user.is_authenticated and not user.paskyra_patvirtinta %}
+    <div class="pranesimas pranesimas--warning">
+      Jūsų el. pašto adresas dar nepatvirtintas. Kol jo nepatvirtinsite, negalėsite rezervuoti treniruočių ir įsigyti narystės.
+      <form method="post" action="{% url 'paskyros:patvirtinimas_is_naujo' %}" class="eilute">
+        {% csrf_token %}
+        <button type="submit" class="mygtukas mygtukas--antrinis">Siųsti laišką iš naujo</button>
+      </form>
+    </div>
+  {% endif %}
+
+  {% for message in messages %}
+    <div class="pranesimas pranesimas--{{ message.tags }}" role="status">{{ message }}</div>
+  {% endfor %}
+
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="apacia">Sporto klubo valdymo informacinė sistema · PRIf-23/1</footer>
+<script>
+  // Išsiuntus formą, jos mygtukai užrakinami, kad ji nebūtų išsiųsta du kartus
+  document.addEventListener("submit", function (ivykis) {
+    var forma = ivykis.target;
+    if (forma.method.toLowerCase() !== "post") return;
+    forma.querySelectorAll("button[type=submit]").forEach(function (mygtukas) {
+      mygtukas.disabled = true;
+      mygtukas.classList.add("mygtukas--laukia");
+    });
+  });
+  // Grįžus atgal naršyklės mygtuku, mygtukai vėl įjungiami
+  window.addEventListener("pageshow", function () {
+    document.querySelectorAll("button[type=submit]:disabled").forEach(function (mygtukas) {
+      mygtukas.disabled = false;
+      mygtukas.classList.remove("mygtukas--laukia");
+    });
+  });
+</script>
+</body>
+</html>

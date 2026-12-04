@@ -1,0 +1,12 @@
+{% extends "bendra/base.html" %}
+{% block title %}Naujas slaptažodis{% endblock %}
+{% block content %}
+<div class="langas langas--siauras">
+  <h1>Naujas slaptažodis</h1>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% include "bendra/_forma.html" with forma=forma %}
+    <button type="submit" class="mygtukas">Išsaugoti slaptažodį</button>
+  </form>
+</div>
+{% endblock %}

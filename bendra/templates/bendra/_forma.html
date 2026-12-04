@@ -1,0 +1,24 @@
+{% comment %}
+Bendras formos laukų atvaizdavimas (NR05, NR06, NR09): žyma prie kiekvieno lauko,
+privalomi laukai pažymėti *, klaidos rodomos prie atitinkamo lauko.
+Naudojimas: {% include "bendra/_forma.html" with forma=forma %}
+{% endcomment %}
+{% if forma.non_field_errors %}
+  <div class="pranesimas pranesimas--error" role="alert">
+    {% for klaida in forma.non_field_errors %}<p>{{ klaida }}</p>{% endfor %}
+  </div>
+{% endif %}
+{% for laukas in forma.visible_fields %}
+  <div class="laukas{% if laukas.errors %} laukas--klaida{% endif %}{% if laukas.widget_type == 'checkbox' %} laukas--zymimasis{% endif %}">
+    {% if laukas.widget_type == 'checkbox' %}
+      {{ laukas }}
+      <label for="{{ laukas.id_for_label }}">{{ laukas.label }}{% if laukas.field.required %} <span class="privalomas" aria-hidden="true">*</span>{% endif %}</label>
+    {% else %}
+      <label for="{{ laukas.id_for_label }}">{{ laukas.label }}{% if laukas.field.required %} <span class="privalomas" aria-hidden="true">*</span>{% endif %}</label>
+      {{ laukas }}
+    {% endif %}
+    {% if laukas.help_text %}<small class="pagalba">{{ laukas.help_text }}</small>{% endif %}
+    {% for klaida in laukas.errors %}<small class="klaida">{{ klaida }}</small>{% endfor %}
+  </div>
+{% endfor %}
+{% for laukas in forma.hidden_fields %}{{ laukas }}{% endfor %}

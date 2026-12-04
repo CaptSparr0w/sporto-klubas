@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+
+# Aplinkos nustatymai ir slapti duomenys (NR18)
+.env
+
+# Django
+db.sqlite3
+staticfiles/
+*.log
+
+# IDE
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db

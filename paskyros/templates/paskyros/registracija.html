@@ -1,0 +1,13 @@
+{% extends "bendra/base.html" %}
+{% block title %}Registracija{% endblock %}
+{% block content %}
+<div class="langas langas--siauras">
+  <h1>Registracija</h1>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% include "bendra/_forma.html" with forma=forma %}
+    <button type="submit" class="mygtukas">Registruotis</button>
+  </form>
+  <p class="nuorodos">Jau turite paskyrą? <a href="{% url 'paskyros:prisijungimas' %}">Prisijunkite</a></p>
+</div>
+{% endblock %}

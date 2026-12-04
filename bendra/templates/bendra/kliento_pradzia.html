@@ -1,0 +1,19 @@
+{% extends "bendra/base.html" %}
+{% block title %}Pradžia{% endblock %}
+{% block content %}
+<h1>Sveiki, {{ user.vardas }}!</h1>
+<div class="korteles">
+  <a class="kortele" href="{% url 'rezervacijos:index' %}">
+    <h2>Treniruočių tvarkaraštis</h2>
+    <p>Peržiūrėkite treniruotes, laisvas vietas ir rezervuokite.</p>
+  </a>
+  <a class="kortele" href="{% url 'narystes:index' %}">
+    <h2>Mano narystė</h2>
+    <p>Narystės būsena, galiojimas, įsigijimas ir pratęsimas.</p>
+  </a>
+  <a class="kortele" href="{% url 'paskyros:profilis' %}">
+    <h2>Profilis</h2>
+    <p>Asmens duomenų peržiūra ir keitimas.</p>
+  </a>
+</div>
+{% endblock %}

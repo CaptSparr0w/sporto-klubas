@@ -1,0 +1,56 @@
+{% extends "bendra/base.html" %}
+{% block title %}Naudotojai{% endblock %}
+{% block content %}
+<div class="antraste">
+  <h1>Naudotojai</h1>
+  <a class="mygtukas" href="{% url 'paskyros:naudotojo_kurimas' %}">+ Naujas naudotojas</a>
+</div>
+
+<form method="get" class="filtrai">
+  <div class="laukas">
+    <label for="q">Paieška</label>
+    <input type="search" id="q" name="q" value="{{ paieska }}" placeholder="Vardas, pavardė arba el. paštas">
+  </div>
+  <div class="laukas">
+    <label for="role">Rolė</label>
+    <select id="role" name="role">
+      <option value="">Visos</option>
+      {% for reiksme, pavadinimas in roles %}
+        <option value="{{ reiksme }}" {% if reiksme == role %}selected{% endif %}>{{ pavadinimas }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button type="submit" class="mygtukas mygtukas--antrinis">Ieškoti</button>
+</form>
+
+<div class="lentele-apvalkalas">
+<table class="lentele">
+  <thead>
+    <tr><th>Vardas, pavardė</th><th>El. paštas</th><th>Telefonas</th><th>Rolė</th><th>Būsena</th><th>Registruota</th><th></th></tr>
+  </thead>
+  <tbody>
+  {% for n in puslapis %}
+    <tr>
+      <td>{{ n.vardas }} {{ n.pavarde }}</td>
+      <td>{{ n.el_pastas }}</td>
+      <td>{{ n.telefonas|default:"–" }}</td>
+      <td>{{ n.get_role_display }}</td>
+      <td><span class="busena busena--{{ n.paskyros_busena }}">{{ n.get_paskyros_busena_display }}</span></td>
+      <td>{{ n.registruota_at|date:"Y-m-d" }}</td>
+      <td><a href="{% url 'paskyros:naudotojo_redagavimas' n.pk %}">Redaguoti</a></td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="7">Naudotojų nerasta. Pakeiskite paieškos kriterijus.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+{% if puslapis.has_other_pages %}
+<nav class="puslapiai" aria-label="Puslapiai">
+  {% if puslapis.has_previous %}<a href="?q={{ paieska|urlencode }}&role={{ role }}&puslapis={{ puslapis.previous_page_number }}">‹ Ankstesnis</a>{% endif %}
+  <span>{{ puslapis.number }} / {{ puslapis.paginator.num_pages }}</span>
+  {% if puslapis.has_next %}<a href="?q={{ paieska|urlencode }}&role={{ role }}&puslapis={{ puslapis.next_page_number }}">Kitas ›</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}
