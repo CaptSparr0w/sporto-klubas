@@ -1,0 +1,21 @@
+{% extends "bendra/base.html" %}
+{% load l10n %}
+
+{% block title %}Narystės įsigijimas{% endblock %}
+
+{% block content %}
+<section class="langas">
+  <h1>Narystės įsigijimas</h1>
+  <h2>{{ planas.pavadinimas }}</h2>
+  <p>Trukmė – {{ planas.trukme_dienomis }} d. Galutinė kaina – <strong>{{ planas.kaina }} EUR</strong>.</p>
+  {% if planas.aprasymas %}{{ planas.aprasymas|linebreaks }}{% endif %}
+  <p>Narystė įsigalioja gavus sėkmingo mokėjimo patvirtinimą.</p>
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="kaina" value="{{ planas.kaina|unlocalize }}">
+    <input type="hidden" name="trukme_dienomis" value="{{ planas.trukme_dienomis|unlocalize }}">
+    <button class="mygtukas" type="submit">Patvirtinti užsakymą</button>
+    <a class="mygtukas mygtukas--antrinis" href="{% url 'narystes:index' %}">Atšaukti</a>
+  </form>
+</section>
+{% endblock %}

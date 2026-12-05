@@ -4,12 +4,14 @@
 
 {% block content %}
 <h1>Narystės planai</h1>
+<p><a class="mygtukas mygtukas--antrinis" href="{% url 'narystes:mano_naryste' %}">Mano narystė</a></p>
 <div class="korteles">
   {% for planas in planai %}
     <article class="langas">
       <h2>{{ planas.pavadinimas }}</h2>
       <p><strong>{{ planas.kaina }} EUR</strong> · {{ planas.trukme_dienomis }} d.</p>
       {% if planas.aprasymas %}{{ planas.aprasymas|linebreaks }}{% endif %}
+      <a class="mygtukas" href="{% url 'narystes:plano_isigijimas' planas.pk %}">Rinktis planą</a>
     </article>
   {% empty %}
     <p>Šiuo metu aktyvių narystės planų nėra.</p>
