@@ -10,8 +10,17 @@
     <article class="langas">
       <h2>{{ naryste.planas.pavadinimas }}</h2>
       <p>{{ naryste.get_busena_display }}</p>
+      {% if naryste.busena == "laukiama_mokejimo" and naryste.paskutinio_mokejimo_busena == "nesekmingas" and not naryste.laukia_rezultato %}
+        <form method="post" action="{% url 'narystes:pakartoti_mokejima' naryste.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="mygtukas">Pakartoti mokėjimą</button>
+        </form>
+      {% endif %}
       {% if naryste.galioja_nuo and naryste.galioja_iki %}
         <p>Galioja nuo {{ naryste.galioja_nuo }} iki {{ naryste.galioja_iki }}.</p>
+        {% if not naryste.laukia_rezultato %}
+          <a class="mygtukas" href="{% url 'narystes:narystes_pratesimas' naryste.pk %}">Pratęsti</a>
+        {% endif %}
       {% endif %}
     </article>
   {% empty %}
@@ -23,6 +32,7 @@
   <table class="lentele">
     <thead>
       <tr>
+        <th scope="col">Nr.</th>
         <th scope="col">Data</th>
         <th scope="col">Planas</th>
         <th scope="col">Paskirtis</th>
@@ -33,14 +43,20 @@
     <tbody>
       {% for mokejimas in mokejimai %}
         <tr>
+          <td>{{ mokejimas.pk }}</td>
           <td>{{ mokejimas.inicijuota_at }}</td>
           <td>{{ mokejimas.pasirinktas_planas.pavadinimas }}</td>
           <td>{{ mokejimas.get_paskirtis_display }}</td>
           <td>{{ mokejimas.suma }} {{ mokejimas.valiuta }}</td>
-          <td>{{ mokejimas.get_busena_display }}</td>
+          <td>
+            {{ mokejimas.get_busena_display }}
+            {% if mokejimas.busena == "inicijuotas" and user.paskyra_patvirtinta %}
+              <a href="{% url 'narystes:mokejimo_imitacija' mokejimas.pk %}">Imituoti rezultatą</a>
+            {% endif %}
+          </td>
         </tr>
       {% empty %}
-        <tr><td colspan="5">Mokėjimų dar nėra.</td></tr>
+        <tr><td colspan="6">Mokėjimų dar nėra.</td></tr>
       {% endfor %}
     </tbody>
   </table>

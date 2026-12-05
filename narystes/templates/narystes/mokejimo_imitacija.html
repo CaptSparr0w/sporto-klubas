@@ -1,0 +1,31 @@
+{% extends "bendra/base.html" %}
+
+{% block title %}Mokėjimo imitacija{% endblock %}
+
+{% block content %}
+<section class="langas">
+  <h1>Mokėjimo imitacija</h1>
+  <p>{{ mokejimas.pasirinktas_planas.pavadinimas }} · {{ mokejimas.suma }} {{ mokejimas.valiuta }}</p>
+  <p>Pasirinkite demonstracinį rezultatą. Pinigai nenuskaitomi.</p>
+  {% if mokejimas.busena == "inicijuotas" %}
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="busena" value="sekmingas">
+      <button class="mygtukas" type="submit">Sėkmingas</button>
+    </form>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="busena" value="nesekmingas">
+      <button class="mygtukas mygtukas--antrinis" type="submit">Nesėkmingas</button>
+    </form>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="busena" value="inicijuotas">
+      <button class="mygtukas mygtukas--antrinis" type="submit">Laukiama patvirtinimo</button>
+    </form>
+  {% else %}
+    <p>{{ mokejimas.get_busena_display }}</p>
+  {% endif %}
+  <p><a href="{% url 'narystes:mano_naryste' %}">Mano narystė</a></p>
+</section>
+{% endblock %}

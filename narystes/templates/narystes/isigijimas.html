@@ -1,21 +1,25 @@
 {% extends "bendra/base.html" %}
 {% load l10n %}
 
-{% block title %}Narystės įsigijimas{% endblock %}
+{% block title %}{% if pratesimas %}Narystės pratęsimas{% else %}Narystės įsigijimas{% endif %}{% endblock %}
 
 {% block content %}
 <section class="langas">
-  <h1>Narystės įsigijimas</h1>
+  <h1>{% if pratesimas %}Narystės pratęsimas{% else %}Narystės įsigijimas{% endif %}</h1>
   <h2>{{ planas.pavadinimas }}</h2>
   <p>Trukmė – {{ planas.trukme_dienomis }} d. Galutinė kaina – <strong>{{ planas.kaina }} EUR</strong>.</p>
   {% if planas.aprasymas %}{{ planas.aprasymas|linebreaks }}{% endif %}
-  <p>Narystė įsigalioja gavus sėkmingo mokėjimo patvirtinimą.</p>
+  {% if pratesimas %}
+    <p>Narystė pratęsiama gavus sėkmingo mokėjimo patvirtinimą.</p>
+  {% else %}
+    <p>Narystė įsigalioja gavus sėkmingo mokėjimo patvirtinimą.</p>
+  {% endif %}
   <form method="post">
     {% csrf_token %}
     <input type="hidden" name="kaina" value="{{ planas.kaina|unlocalize }}">
     <input type="hidden" name="trukme_dienomis" value="{{ planas.trukme_dienomis|unlocalize }}">
     <button class="mygtukas" type="submit">Patvirtinti užsakymą</button>
-    <a class="mygtukas mygtukas--antrinis" href="{% url 'narystes:index' %}">Atšaukti</a>
+    <a class="mygtukas mygtukas--antrinis" href="{% if pratesimas %}{% url 'narystes:mano_naryste' %}{% else %}{% url 'narystes:index' %}{% endif %}">Atšaukti</a>
   </form>
 </section>
 {% endblock %}

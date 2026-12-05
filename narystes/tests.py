@@ -6,6 +6,7 @@ from bendra.models import VeiksmuZurnalas
 from paskyros.models import Naudotojas
 
 from .models import Mokejimas, Naryste, NarystesPlanas
+from .mokejimai import MokejimoRezultatoKlaida, apdoroti_mokejimo_rezultata
 
 
 class NarystesPlanuTestai(TestCase):
@@ -88,7 +89,9 @@ class NarystesIsigijimoTestai(TestCase):
         self.assertEqual(self.client.post(pirkimas, {**duomenys, "kaina": "38.00"}).status_code, 200)
         self.assertFalse(Naryste.objects.exists())
 
-        self.assertRedirects(self.client.post(pirkimas, duomenys), istorija)
+        atsakymas = self.client.post(pirkimas, duomenys)
+        mokejimo_id = Mokejimas.objects.get().pk
+        self.assertRedirects(atsakymas, reverse("narystes:mokejimo_imitacija", args=[mokejimo_id]))
         self.assertRedirects(self.client.post(pirkimas, duomenys), istorija)
         naryste = Naryste.objects.get(klientas=self.klientas)
         self.assertEqual(naryste.busena, Naryste.Busena.LAUKIAMA_MOKEJIMO)
@@ -108,3 +111,122 @@ class NarystesIsigijimoTestai(TestCase):
         atsakymas = self.client.post(pirkimas, {"kaina": "39.00", "trukme_dienomis": "30"})
         self.assertRedirects(atsakymas, reverse("paskyros:profilis"))
         self.assertFalse(Naryste.objects.exists())
+
+
+class MokejimoRezultatoTestai(TestCase):
+    def setUp(self):
+        self.klientas = Naudotojas.objects.create_user(
+            "mokejimas@example.com", paskyros_busena=Naudotojas.Busena.PATVIRTINTA,
+        )
+        planas = NarystesPlanas.objects.create(pavadinimas="Mėnesinis", trukme_dienomis=30, kaina=39)
+        self.naryste = Naryste.objects.create(klientas=self.klientas, planas=planas)
+        self.mokejimas = Mokejimas.objects.create(
+            naryste=self.naryste, pasirinktas_planas=planas, paskirtis=Mokejimas.Paskirtis.ISIGIJIMAS,
+            suma=39, trukme_dienomis_pirkimo_metu=30,
+        )
+
+    def test_sekmingas_rezultatas_aktyvuoja_viena_karta(self):
+        rez = Mokejimas.Busena.SEKMINGAS
+        with self.assertRaises(MokejimoRezultatoKlaida):
+            apdoroti_mokejimo_rezultata(self.mokejimas.pk, "op-1", 38, "EUR", rez)
+        pirmas = apdoroti_mokejimo_rezultata(self.mokejimas.pk, "op-1", 39, "EUR", rez)
+        pakartotas = apdoroti_mokejimo_rezultata(self.mokejimas.pk, "op-1", 39, "EUR", rez)
+        self.assertEqual(pirmas.patvirtinta_at, pakartotas.patvirtinta_at)
+        self.naryste.refresh_from_db()
+        self.assertEqual(self.naryste.busena, Naryste.Busena.AKTYVI)
+        self.assertEqual(self.naryste.galioja_iki - self.naryste.galioja_nuo, timezone.timedelta(days=30))
+
+    def test_imitacija_prieinama_tik_savininkui_ir_apdoroja_rezultata(self):
+        imitacija = reverse("narystes:mokejimo_imitacija", args=[self.mokejimas.pk])
+        kitas = Naudotojas.objects.create_user(
+            "kitas@example.com", paskyros_busena=Naudotojas.Busena.PATVIRTINTA,
+        )
+        self.client.force_login(kitas)
+        self.assertEqual(self.client.post(imitacija, {"busena": "sekmingas"}).status_code, 404)
+
+        self.client.force_login(self.klientas)
+        istorija = reverse("narystes:mano_naryste")
+        self.assertRedirects(self.client.post(imitacija, {"busena": "inicijuotas"}), istorija)
+        self.mokejimas.refresh_from_db()
+        self.assertEqual(self.mokejimas.busena, Mokejimas.Busena.INICIJUOTAS)
+        self.assertRedirects(self.client.post(imitacija, {"busena": "sekmingas"}), istorija)
+        self.naryste.refresh_from_db()
+        self.assertEqual(self.naryste.busena, Naryste.Busena.AKTYVI)
+
+    def test_pakartoti_galima_tik_po_nesekmes(self):
+        self.client.force_login(self.klientas)
+        kartoti = reverse("narystes:pakartoti_mokejima", args=[self.naryste.pk])
+        self.client.post(kartoti)
+        self.assertEqual(self.naryste.mokejimai.count(), 1)
+
+        apdoroti_mokejimo_rezultata(self.mokejimas.pk, "op-2", 39, "EUR", Mokejimas.Busena.NESEKMINGAS)
+        self.naryste.refresh_from_db()
+        self.assertEqual(self.naryste.busena, Naryste.Busena.LAUKIAMA_MOKEJIMO)
+        self.assertIsNone(self.naryste.galioja_iki)
+        self.client.post(kartoti)
+        self.client.post(kartoti)
+        naujas = self.naryste.mokejimai.get(busena=Mokejimas.Busena.INICIJUOTAS)
+        self.assertEqual(naujas.suma, 39)
+        self.assertEqual(self.naryste.mokejimai.count(), 2)
+
+
+class NarystesPratesimoTestai(TestCase):
+    def setUp(self):
+        self.klientas = Naudotojas.objects.create_user(
+            "pratesimas@example.com", paskyros_busena=Naudotojas.Busena.PATVIRTINTA,
+        )
+        self.planas = NarystesPlanas.objects.create(pavadinimas="Mėnesinis", trukme_dienomis=30, kaina=39)
+        self.kitas_planas = NarystesPlanas.objects.create(pavadinimas="Savaitinis", trukme_dienomis=7, kaina=12)
+        self.siandien = timezone.localdate()
+        self.pradzia = self.siandien - timezone.timedelta(days=20)
+        self.pabaiga = self.siandien + timezone.timedelta(days=10)
+        self.naryste = Naryste.objects.create(
+            klientas=self.klientas, planas=self.planas, busena=Naryste.Busena.AKTYVI,
+            galioja_nuo=self.pradzia, galioja_iki=self.pabaiga, priminimas_issiustas_at=timezone.now(),
+        )
+        self.client.force_login(self.klientas)
+
+    def test_galiojanti_naryste_pratesiama_nuo_pabaigos_tik_tuo_paciu_planu(self):
+        pasirinkimas = reverse("narystes:narystes_pratesimas", args=[self.naryste.pk])
+        self.assertNotContains(self.client.get(pasirinkimas), self.kitas_planas.pavadinimas)
+        netinkamas = reverse("narystes:pratesimo_patvirtinimas", args=[self.naryste.pk, self.kitas_planas.pk])
+        self.assertEqual(self.client.post(netinkamas, {"kaina": "12.00", "trukme_dienomis": "7"}).status_code, 404)
+        patvirtinimas = reverse("narystes:pratesimo_patvirtinimas", args=[self.naryste.pk, self.planas.pk])
+        duomenys = {"kaina": "39.00", "trukme_dienomis": "30"}
+        pirmas = self.client.post(patvirtinimas, duomenys)
+        mokejimas = self.naryste.mokejimai.get()
+        imitacija = reverse("narystes:mokejimo_imitacija", args=[mokejimas.pk])
+        self.assertRedirects(pirmas, imitacija)
+        self.client.post(patvirtinimas, duomenys)
+        self.assertEqual(self.naryste.mokejimai.count(), 1)
+
+        self.client.post(imitacija, {"busena": "inicijuotas"})
+        self.naryste.refresh_from_db()
+        self.assertEqual(self.naryste.galioja_iki, self.pabaiga)
+        self.client.post(imitacija, {"busena": "sekmingas"})
+        self.client.post(imitacija, {"busena": "sekmingas"})
+        self.naryste.refresh_from_db()
+        self.assertEqual(self.naryste.galioja_nuo, self.pradzia)
+        self.assertEqual(self.naryste.galioja_iki, self.pabaiga + timezone.timedelta(days=30))
+        self.assertIsNone(self.naryste.priminimas_issiustas_at)
+
+    def test_pasibaigusia_naryste_galima_pratesti_kitu_planu(self):
+        pabaiga = self.siandien - timezone.timedelta(days=1)
+        self.naryste.galioja_iki = pabaiga
+        self.naryste.busena = Naryste.Busena.PASIBAIGUSI
+        self.naryste.save(update_fields=["galioja_iki", "busena"])
+        patvirtinimas = reverse("narystes:pratesimo_patvirtinimas", args=[self.naryste.pk, self.kitas_planas.pk])
+        duomenys = {"kaina": "12.00", "trukme_dienomis": "7"}
+        pirmas = self.client.post(patvirtinimas, duomenys)
+        self.client.post(pirmas.url, {"busena": "nesekmingas"})
+        self.naryste.refresh_from_db()
+        self.assertEqual(self.naryste.galioja_iki, pabaiga)
+        self.assertEqual(self.naryste.planas, self.planas)
+
+        antras = self.client.post(patvirtinimas, duomenys)
+        self.client.post(antras.url, {"busena": "sekmingas"})
+        self.naryste.refresh_from_db()
+        self.assertEqual(self.naryste.planas, self.kitas_planas)
+        self.assertEqual(self.naryste.busena, Naryste.Busena.AKTYVI)
+        self.assertEqual(self.naryste.galioja_nuo, self.siandien)
+        self.assertEqual(self.naryste.galioja_iki, self.siandien + timezone.timedelta(days=7))
