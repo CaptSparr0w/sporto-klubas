@@ -1,0 +1,42 @@
+{% extends "bendra/base.html" %}
+
+{% block title %}Narystės planų valdymas{% endblock %}
+
+{% block content %}
+<h1>Narystės planų valdymas</h1>
+<p><a class="mygtukas" href="{% url 'narystes:plano_kurimas' %}">Sukurti planą</a></p>
+<div class="lentele-apvalkalas">
+  <table class="lentele">
+    <thead>
+      <tr>
+        <th scope="col">Planas</th>
+        <th scope="col">Trukmė</th>
+        <th scope="col">Kaina</th>
+        <th scope="col">Būsena</th>
+        <th scope="col">Veiksmai</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for planas in planai %}
+        <tr>
+          <th scope="row">{{ planas.pavadinimas }}</th>
+          <td>{{ planas.trukme_dienomis }} d.</td>
+          <td>{{ planas.kaina }} EUR</td>
+          <td>{{ planas.get_busena_display }}</td>
+          <td>
+            <a href="{% url 'narystes:plano_redagavimas' planas.pk %}">Redaguoti</a>
+            {% if planas.busena == "aktyvus" %}
+              <form method="post" action="{% url 'narystes:plano_deaktyvavimas' planas.pk %}">
+                {% csrf_token %}
+                <button class="mygtukas mygtukas--antrinis" type="submit">Deaktyvuoti</button>
+              </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5">Narystės planų dar nėra.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

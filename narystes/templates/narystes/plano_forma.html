@@ -1,0 +1,15 @@
+{% extends "bendra/base.html" %}
+
+{% block title %}{% if planas %}Redaguoti narystės planą{% else %}Sukurti narystės planą{% endif %}{% endblock %}
+
+{% block content %}
+<section class="langas">
+  <h1>{% if planas %}Redaguoti narystės planą{% else %}Sukurti narystės planą{% endif %}</h1>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% include "bendra/_forma.html" with forma=forma %}
+    <button class="mygtukas" type="submit">Išsaugoti</button>
+    <a class="mygtukas mygtukas--antrinis" href="{% url 'narystes:index' %}">Atšaukti</a>
+  </form>
+</section>
+{% endblock %}
