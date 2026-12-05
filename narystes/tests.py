@@ -1,3 +1,8 @@
+from io import StringIO
+from unittest.mock import patch
+
+from django.core import mail
+from django.core.management import call_command
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -5,6 +10,7 @@ from django.utils import timezone
 from bendra.models import VeiksmuZurnalas
 from paskyros.models import Naudotojas
 
+from .galiojimas import galiojancios_narystes, tikrinti_narystes
 from .models import Mokejimas, Naryste, NarystesPlanas
 from .mokejimai import MokejimoRezultatoKlaida, apdoroti_mokejimo_rezultata
 
@@ -230,3 +236,53 @@ class NarystesPratesimoTestai(TestCase):
         self.assertEqual(self.naryste.busena, Naryste.Busena.AKTYVI)
         self.assertEqual(self.naryste.galioja_nuo, self.siandien)
         self.assertEqual(self.naryste.galioja_iki, self.siandien + timezone.timedelta(days=7))
+
+
+class NarystesGaliojimoTestai(TestCase):
+    def setUp(self):
+        self.data = timezone.localdate()
+        self.klientas = Naudotojas.objects.create_user("priminimai@example.com")
+        self.planas = NarystesPlanas.objects.create(pavadinimas="Mėnesinis", trukme_dienomis=30, kaina=39)
+
+    def naryste(self, dienos):
+        return Naryste.objects.create(
+            klientas=self.klientas,
+            planas=self.planas,
+            busena=Naryste.Busena.AKTYVI,
+            galioja_nuo=self.data - timezone.timedelta(days=20),
+            galioja_iki=self.data + timezone.timedelta(days=dienos),
+        )
+
+    def test_komanda_pazymi_pasibaigusia_ir_viena_karta_primena(self):
+        pasibaigusi = self.naryste(-1)
+        paskutine_diena = self.naryste(0)
+        primintina = self.naryste(7)
+        per_anksti = self.naryste(8)
+        per_velai = self.naryste(6)
+
+        call_command("tikrinti_narystes", stdout=StringIO())
+        call_command("tikrinti_narystes", stdout=StringIO())
+        pasibaigusi.refresh_from_db()
+        paskutine_diena.refresh_from_db()
+        primintina.refresh_from_db()
+        per_anksti.refresh_from_db()
+        per_velai.refresh_from_db()
+        self.assertEqual(pasibaigusi.busena, Naryste.Busena.PASIBAIGUSI)
+        self.assertEqual(paskutine_diena.busena, Naryste.Busena.AKTYVI)
+        self.assertIsNotNone(primintina.priminimas_issiustas_at)
+        self.assertIsNone(per_anksti.priminimas_issiustas_at)
+        self.assertIsNone(per_velai.priminimas_issiustas_at)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, [self.klientas.el_pastas])
+        self.assertIn(f"{primintina.galioja_iki:%Y-%m-%d}", mail.outbox[0].body)
+        self.assertTrue(galiojancios_narystes(self.klientas, self.data).filter(pk=paskutine_diena.pk).exists())
+        rytoj = self.data + timezone.timedelta(days=1)
+        self.assertFalse(galiojancios_narystes(self.klientas, rytoj).filter(pk=paskutine_diena.pk).exists())
+
+    def test_nepavykusi_priminima_galima_pakartoti_ta_pacia_diena(self):
+        primintina = self.naryste(7)
+        with patch("narystes.galiojimas.siusti_narystes_priminima", return_value=False):
+            self.assertEqual(tikrinti_narystes(self.data), (0, 0, 1))
+        primintina.refresh_from_db()
+        self.assertIsNone(primintina.priminimas_issiustas_at)
+        self.assertEqual(tikrinti_narystes(self.data), (0, 1, 0))

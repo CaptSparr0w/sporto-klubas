@@ -11,14 +11,9 @@ from paskyros.decorators import patvirtinta_paskyra_required, role_required
 from paskyros.models import Naudotojas
 
 from .forms import NarystesPlanoForma
+from .galiojimas import galiojancios_narystes
 from .models import Mokejimas, Naryste, NarystesPlanas
 from .mokejimai import MokejimoRezultatoKlaida, apdoroti_mokejimo_rezultata
-
-
-def _galiojancios_narystes(klientas, data):
-    return klientas.narystes.filter(
-        busena=Naryste.Busena.AKTYVI, galioja_nuo__lte=data, galioja_iki__gte=data,
-    )
 
 
 def _laukiantys_mokejimai(klientas):
@@ -66,7 +61,7 @@ def pakartoti_mokejima(request, pk):
         return redirect("narystes:mano_naryste")
     if ankstesnis.paskirtis == Mokejimas.Paskirtis.PRATESIMAS:
         return redirect("narystes:narystes_pratesimas", pk=naryste.pk)
-    if _galiojancios_narystes(klientas, timezone.localdate()).exists():
+    if galiojancios_narystes(klientas, timezone.localdate()).exists():
         messages.info(request, "Jau turite galiojančią narystę.")
         return redirect("narystes:mano_naryste")
     mokejimas = Mokejimas.objects.create(
@@ -137,7 +132,7 @@ def plano_isigijimas(request, pk):
         return render(request, "narystes/isigijimas.html", {"planas": planas})
 
     siandien = timezone.localdate()
-    if _galiojancios_narystes(klientas, siandien).exists():
+    if galiojancios_narystes(klientas, siandien).exists():
         messages.info(request, "Jau turite galiojančią narystę. Ją galite pratęsti skiltyje „Mano narystė“.")
         return redirect("narystes:mano_naryste")
 
@@ -173,7 +168,7 @@ def narystes_pratesimas(request, pk, plano_id=None):
     naryste = get_object_or_404(
         narystes.exclude(busena=Naryste.Busena.LAUKIAMA_MOKEJIMO), pk=pk,
     )
-    galiojancios = _galiojancios_narystes(klientas, timezone.localdate())
+    galiojancios = galiojancios_narystes(klientas, timezone.localdate())
     if galiojancios.exclude(pk=pk).exists() or _laukiantys_mokejimai(klientas).exists():
         messages.info(request, "Pratęskite galiojančią narystę arba užbaikite pradėtą mokėjimą.")
         return redirect("narystes:mano_naryste")
