@@ -1,0 +1,82 @@
+{% extends "bendra/base.html" %}
+
+{% block title %}Mano rezervacijos{% endblock %}
+
+{% block content %}
+<h1>Mano rezervacijos</h1>
+
+{% if pranesimai %}
+    <h2>Pranešimai</h2>
+
+    {% for pranesimas in pranesimai %}
+        <div class="pranesimas pranesimas--info">
+            <small>{{ pranesimas.sukurta_at|date:"Y-m-d H:i" }}</small>
+            <p>{{ pranesimas.tekstas }}</p>
+        </div>
+    {% endfor %}
+{% endif %}
+
+<form method="get" class="filtrai">
+    {% include "bendra/_forma.html" with forma=forma %}
+    <button type="submit" class="mygtukas">Filtruoti</button>
+    <a href="{% url 'rezervacijos:mano_rezervacijos' %}"
+       class="mygtukas mygtukas--antrinis">Išvalyti</a>
+</form>
+
+<div class="lentele-apvalkalas">
+    <table class="lentele">
+        <thead>
+            <tr>
+                <th>Treniruotė</th>
+                <th>Data</th>
+                <th>Laikas</th>
+                <th>Treneris</th>
+                <th>Laikotarpis</th>
+                <th>Būsena</th>
+                <th>Veiksmas</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in rezervacijos %}
+            <tr>
+                <td>{{ r.treniruote.pavadinimas }}</td>
+                <td>{{ r.treniruote.pradzia|date:"Y-m-d" }}</td>
+                <td>{{ r.treniruote.pradzia|date:"H:i" }}</td>
+                <td>{{ r.treniruote.treneris.vardas_pavarde }}</td>
+                <td>
+                    {% if r.treniruote.pradzia > dabar %}
+                        Būsima
+                    {% else %}
+                        Praėjusi
+                    {% endif %}
+                </td>
+                <td>
+                    <span class="busena busena--{{ r.busena }}">
+                        {{ r.get_busena_display }}
+                    </span>
+                </td>
+                <td>
+                    {% if r.busena == "aktyvi" and r.treniruote.pradzia > dabar %}
+                        <form method="post"
+                              action="{% url 'rezervacijos:atsaukti' r.pk %}">
+                            {% csrf_token %}
+                            <button type="submit"
+                                    class="mygtukas mygtukas--pavojingas"
+                                    onclick="return confirm('Ar tikrai norite atšaukti rezervaciją?')">
+                                Atšaukti
+                            </button>
+                        </form>
+                    {% else %}
+                        –
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="7">Rezervacijų nėra.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

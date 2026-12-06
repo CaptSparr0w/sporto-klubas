@@ -1,0 +1,58 @@
+{% extends "bendra/base.html" %}
+
+{% block title %}Treniruočių tvarkaraštis{% endblock %}
+
+{% block content %}
+<h1>Treniruočių tvarkaraštis</h1>
+
+<form method="get" class="filtrai">
+    {% include "bendra/_forma.html" with forma=forma %}
+    <button type="submit" class="mygtukas">Filtruoti</button>
+    <a href="{% url 'rezervacijos:index' %}"
+       class="mygtukas mygtukas--antrinis">Išvalyti</a>
+</form>
+
+<div class="lentele-apvalkalas">
+    <table class="lentele">
+        <thead>
+    <tr>
+        <th>Treniruotė</th>
+        <th>Data</th>
+        <th>Laikas</th>
+        <th>Trukmė</th>
+        <th>Treneris</th>
+        <th>Salė</th>
+        <th>Laisvos vietos</th>
+        <th>Veiksmas</th>
+    </tr>
+</thead>
+        <tbody>
+            {% for treniruote in treniruotes %}
+            <tr>
+                <td>{{ treniruote.pavadinimas }}</td>
+                <td>{{ treniruote.pradzia|date:"Y-m-d" }}</td>
+                <td>{{ treniruote.pradzia|date:"H:i" }}</td>
+                <td>{{ treniruote.trukme_min }} min.</td>
+                <td>{{ treniruote.treneris.vardas_pavarde }}</td>
+                <td>{{ treniruote.get_sale_display }}</td>
+                <td>{{ treniruote.laisvos_vietos }}</td>
+                <td>
+    {% if treniruote.laisvos_vietos > 0 %}
+        <a class="mygtukas"
+           href="{% url 'rezervacijos:rezervuoti' treniruote.pk %}">
+            Rezervuoti
+        </a>
+    {% else %}
+        Vietų nėra
+    {% endif %}
+</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="8">Treniruočių nėra.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "bendra/base.html" %}
+
+{% block title %}Rezervacijos patvirtinimas{% endblock %}
+
+{% block content %}
+<div class="langas langas--siauras">
+    <h1>Rezervacijos patvirtinimas</h1>
+
+    <dl class="duomenys">
+        <dt>Treniruotė</dt>
+        <dd>{{ treniruote.pavadinimas }}</dd>
+
+        <dt>Data</dt>
+        <dd>{{ treniruote.pradzia|date:"Y-m-d" }}</dd>
+
+        <dt>Laikas</dt>
+        <dd>{{ treniruote.pradzia|date:"H:i" }}</dd>
+
+        <dt>Treneris</dt>
+        <dd>{{ treniruote.treneris.vardas_pavarde }}</dd>
+
+        <dt>Salė</dt>
+        <dd>{{ treniruote.get_sale_display }}</dd>
+    </dl>
+
+    <form method="post">
+        {% csrf_token %}
+        <button type="submit" class="mygtukas">Patvirtinti rezervaciją</button>
+        <a href="{% url 'rezervacijos:index' %}"
+           class="mygtukas mygtukas--antrinis">Atsisakyti</a>
+    </form>
+</div>
+{% endblock %}

@@ -14,7 +14,15 @@
       <nav class="meniu" aria-label="Pagrindinis meniu">
         {% if user.yra_klientas %}
           <a href="{% url 'bendra:kliento_pradzia' %}" class="{% if request.resolver_match.url_name == 'kliento_pradzia' %}aktyvus{% endif %}">Pradžia</a>
-          <a href="{% url 'rezervacijos:index' %}" class="{% if request.resolver_match.app_name == 'rezervacijos' %}aktyvus{% endif %}">Tvarkaraštis</a>
+         <a href="{% url 'rezervacijos:index' %}"
+   class="{% if request.resolver_match.url_name == 'index' and request.resolver_match.app_name == 'rezervacijos' or request.resolver_match.url_name == 'rezervuoti' %}aktyvus{% endif %}">
+    Tvarkaraštis
+</a>
+
+<a href="{% url 'rezervacijos:mano_rezervacijos' %}"
+   class="{% if request.resolver_match.url_name == 'mano_rezervacijos' %}aktyvus{% endif %}">
+    Mano rezervacijos
+</a>
           <a href="{% url 'narystes:index' %}" class="{% if request.resolver_match.app_name == 'narystes' %}aktyvus{% endif %}">Narystė</a>
         {% elif user.yra_treneris %}
           <a href="{% url 'bendra:trenerio_pradzia' %}" class="{% if request.resolver_match.url_name == 'trenerio_pradzia' %}aktyvus{% endif %}">Pradžia</a>
