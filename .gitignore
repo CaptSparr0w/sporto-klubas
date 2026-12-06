@@ -19,3 +19,7 @@ staticfiles/
 *.swp
 .DS_Store
 Thumbs.db
+
+# Asmeninis darbo planas ir papildoma projekto medžiaga
+/2-zmogaus-planas.md
+/projekto-medziaga/

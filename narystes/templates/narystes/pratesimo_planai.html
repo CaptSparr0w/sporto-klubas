@@ -1,0 +1,20 @@
+{% extends "bendra/base.html" %}
+
+{% block title %}Narystės pratęsimas{% endblock %}
+
+{% block content %}
+<h1>Narystės pratęsimas</h1>
+<p><a href="{% url 'narystes:mano_naryste' %}">Mano narystė</a></p>
+<div class="korteles">
+  {% for planas in planai %}
+    <article class="langas">
+      <h2>{{ planas.pavadinimas }}</h2>
+      <p><strong>{{ planas.kaina }} EUR</strong> · {{ planas.trukme_dienomis }} d.</p>
+      {% if planas.aprasymas %}{{ planas.aprasymas|linebreaks }}{% endif %}
+      <a class="mygtukas" href="{% url 'narystes:pratesimo_patvirtinimas' naryste.pk planas.pk %}">Rinktis planą</a>
+    </article>
+  {% empty %}
+    <p>Šiuo metu šiai narystei nėra galimo pratęsimo plano.</p>
+  {% endfor %}
+</div>
+{% endblock %}

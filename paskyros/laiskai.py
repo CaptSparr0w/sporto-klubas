@@ -13,11 +13,22 @@ logger = logging.getLogger(__name__)
 
 def _siusti(gavejas, tema, tekstas):
     try:
-        send_mail(tema, tekstas, settings.DEFAULT_FROM_EMAIL, [gavejas], fail_silently=False)
-        return True
+        issiusta = send_mail(tema, tekstas, settings.DEFAULT_FROM_EMAIL, [gavejas], fail_silently=False)
+        if not issiusta:
+            logger.warning("Laiškas „%s“ adresu %s neišsiųstas", tema, gavejas)
+        return bool(issiusta)
     except Exception:
         logger.exception("Nepavyko išsiųsti laiško „%s“ adresu %s", tema, gavejas)
         return False
+
+
+def siusti_narystes_priminima(naryste):
+    tekstas = (
+        f"Sveiki, {naryste.klientas.vardas},\n\n"
+        f"Jūsų narystė „{naryste.planas.pavadinimas}“ galioja iki {naryste.galioja_iki:%Y-%m-%d} imtinai. "
+        "Narystę galite pratęsti sporto klubo sistemos skiltyje „Mano narystė“."
+    )
+    return _siusti(naryste.klientas.el_pastas, "Baigiasi sporto klubo narystė", tekstas)
 
 
 def siusti_patvirtinimo_laiska(request, naudotojas, zetonas):

@@ -103,6 +103,18 @@ python manage.py test
 
 Testams MySQL naudotojas turi turėti teisę kurti duomenų bazes (root ją turi).
 
+### 1.9. Kasdienė narystės patikra
+
+`python -X utf8 manage.py tikrinti_narystes` pažymi pasibaigusias narystes ir siunčia
+priminimus likus 7 dienoms iki jų pabaigos. Galiojimo pabaigos diena įskaitoma.
+
+„Windows Task Scheduler“ sukurkite kasdienę užduotį. Programos laukelyje įrašykite
+pilną kelią į `.venv\Scripts\python.exe`, argumentų laukelyje įrašykite
+`-X utf8 manage.py tikrinti_narystes`, o „Start in“ laukelyje nurodykite projekto
+aplanką. Užduotis naudoja projekto `.env` nustatymus. Su numatytąja konsolei
+skirta el. pašto posisteme priminimas išvedamas terminale, o siuntimui adresatams
+reikia SMTP nustatymų.
+
 ---
 
 ## 2. Projekto struktūra ir atsakomybės
