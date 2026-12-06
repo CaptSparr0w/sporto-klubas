@@ -1,0 +1,21 @@
+{% extends "bendra/base.html" %}
+
+{% block title %}Rezervacijos perkėlimas{% endblock %}
+
+{% block content %}
+<div class="langas langas--siauras">
+    <h1>Rezervacijos perkėlimas</h1>
+
+    <p>Klientas: {{ rezervacija.klientas.vardas_pavarde }}</p>
+    <p>Dabartinė treniruotė: {{ rezervacija.treniruote }}</p>
+
+    <form method="post">
+        {% csrf_token %}
+        {% include "bendra/_forma.html" with forma=forma %}
+
+        <button type="submit" class="mygtukas">Perkelti</button>
+        <a href="{% url 'rezervacijos:index' %}"
+           class="mygtukas mygtukas--antrinis">Atsisakyti</a>
+    </form>
+</div>
+{% endblock %}

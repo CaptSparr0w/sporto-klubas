@@ -1,0 +1,18 @@
+{% extends "bendra/base.html" %}
+
+{% block title %}Sukurti rezervaciją{% endblock %}
+
+{% block content %}
+<div class="langas langas--siauras">
+    <h1>Sukurti rezervaciją</h1>
+
+    <form method="post">
+        {% csrf_token %}
+        {% include "bendra/_forma.html" with forma=forma %}
+
+        <button type="submit" class="mygtukas">Sukurti</button>
+        <a href="{% url 'rezervacijos:index' %}"
+           class="mygtukas mygtukas--antrinis">Grįžti</a>
+    </form>
+</div>
+{% endblock %}

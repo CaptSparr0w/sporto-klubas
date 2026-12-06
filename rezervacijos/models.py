@@ -51,3 +51,16 @@ class Rezervacija(models.Model):
 
     def __str__(self):
         return f"{self.klientas.vardas_pavarde} – {self.treniruote} ({self.get_busena_display()})"
+
+class RezervacijosPranesimas(models.Model):
+    klientas = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="rezervaciju_pranesimai"
+    )
+    tekstas = models.TextField()
+    sukurta_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        db_table = "rezervacijos_pranesimas"
+        ordering = ["-sukurta_at"]
