@@ -68,6 +68,7 @@ class Treniruote(models.Model):
     busena = models.CharField("Būsena", max_length=30, choices=Busena.choices, default=Busena.JUODRASTIS)
     sukurta_at = models.DateTimeField("Sukurta", default=timezone.now)
     keista_at = models.DateTimeField("Keista", null=True, blank=True, auto_now=True)
+    paskelbta_at = models.DateTimeField("Paskelbta", null=True, blank=True)
 
     class Meta:
         db_table = "treniruote"
@@ -89,3 +90,51 @@ class Treniruote(models.Model):
     @property
     def pabaiga(self):
         return self.pradzia + timedelta(minutes=self.trukme_min)
+
+
+class TvarkarascioUzraktas(models.Model):
+    """Vienas migracijoje sukurtas įrašas serializuoja tvarkaraščio pakeitimus.
+
+    Taip apsaugoma ir dar neužimta salė, kai skirtingi treneriai publikuojami
+    vienu metu. Rezervacijos toliau užrakina pačią treniruotę.
+    """
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1)
+
+
+class LaikoPasiulymas(models.Model):
+    class Busena(models.TextChoices):
+        LAUKIA = "laukia", "Laukia trenerio atsakymo"
+        PATVIRTINTA = "patvirtinta", "Treneris patvirtino"
+        ATMESTA = "atmesta", "Treneris atmetė"
+        PASKELBTA = "paskelbta", "Paskelbta"
+        ATSAUKTA = "atsaukta", "Atšaukta"
+
+    treniruote = models.OneToOneField(Treniruote, on_delete=models.CASCADE, related_name="pasiulymas")
+    treneris = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
+                                 related_name="laiko_pasiulymai", verbose_name="Treneris")
+    pavadinimas = models.CharField("Pavadinimas", max_length=150)
+    sale = models.CharField("Salė", max_length=100, choices=Treniruote.Sale.choices)
+    pradzia = models.DateTimeField("Pradžia")
+    trukme_min = models.PositiveIntegerField("Trukmė (min.)")
+    vietu_limitas = models.PositiveIntegerField("Vietų limitas")
+    versija = models.PositiveIntegerField(default=1)
+    busena = models.CharField("Būsena", max_length=30, choices=Busena.choices, default=Busena.LAUKIA)
+    atsakymas = models.TextField("Trenerio komentaras", blank=True, max_length=1000)
+    atsakyta_at = models.DateTimeField("Atsakyta", null=True, blank=True)
+    keista_at = models.DateTimeField("Keista", auto_now=True)
+
+    class Meta:
+        ordering = ["pradzia"]
+        verbose_name = "laiko pasiūlymas"
+        verbose_name_plural = "laiko pasiūlymai"
+        constraints = [
+            models.CheckConstraint(condition=Q(trukme_min__gt=0), name="pasiulymas_trukme_teigiama"),
+            models.CheckConstraint(condition=Q(vietu_limitas__gt=0), name="pasiulymas_limitas_teigiamas"),
+        ]
+
+    @property
+    def pabaiga(self):
+        return self.pradzia + timedelta(minutes=self.trukme_min)
+
+    def __str__(self):
+        return f"{self.pavadinimas} (v{self.versija}, {self.get_busena_display()})"

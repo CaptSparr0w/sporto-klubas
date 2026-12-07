@@ -3,6 +3,10 @@
 {% block content %}
 <h1>Administravimas</h1>
 <div class="korteles">
+  <a class="kortele" href="{% url 'tvarkarastis:laikai' %}"><h2>Trenerių galimi laikai</h2><p>Darbo laikų peržiūra sudarant tvarkaraštį.</p></a>
+  <a class="kortele" href="{% url 'tvarkarastis:pasiulymai' %}"><h2>Laiko derinimas</h2><p>Treneriams pateikti pasiūlymai ir jų atsakymai.</p></a>
+  <a class="kortele" href="{% url 'tvarkarastis:pranesimai' %}"><h2>Pranešimai</h2><p>Trenerių atsakymai į pasiūlymus.</p></a>
+  <a class="kortele" href="{% url 'tvarkarastis:zurnalas' %}"><h2>Veiksmų žurnalas</h2><p>Tvarkaraščio valdymo veiksmų istorija.</p></a>
   <a class="kortele" href="{% url 'paskyros:naudotoju_sarasas' %}">
     <h2>Naudotojai</h2>
     <p>Klientų, trenerių ir administratorių paskyros, rolės.</p>

@@ -1,0 +1,7 @@
+{% extends "bendra/base.html" %}
+{% block title %}Pranešimai{% endblock %}
+{% block content %}
+{% include "tvarkarastis/_meniu.html" %}
+<h1>Pranešimai</h1>
+{% for p in pranesimai %}<article class="kortele"><p>{{ p.sukurta_at|date:"Y-m-d H:i" }}</p><p>{{ p.tekstas }}</p></article>{% empty %}<p>Pranešimų nėra.</p>{% endfor %}
+{% endblock %}

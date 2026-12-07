@@ -103,6 +103,16 @@ python manage.py test
 
 Testams MySQL naudotojas turi turėti teisę kurti duomenų bazes (root ją turi).
 
+### Trenerio ir administratoriaus tvarkaraščio funkcijos
+
+Realizuoti DR13–DR15, DR23–DR30, PF1, PF4 ir atitinkami PF6 veiksmai.
+Detalus demonstravimo ir patikros aprašas: [tvarkarastis/README.md](tvarkarastis/README.md).
+
+Po atnaujinimo vykdykite `.\.venv\Scripts\python.exe manage.py migrate`.
+Migracija prideda pasiūlymų lentelę, tvarkaraščio užrakto įrašą ir paskelbimo laiką;
+esamos treniruotės bei rezervacijos išlieka. Anksčiau paskelbtų treniruočių istorinis
+paskelbimo laikas paliekamas nežinomas.
+
 ### 1.9. Kasdienė narystės patikra
 
 `python -X utf8 manage.py tikrinti_narystes` pažymi pasibaigusias narystes ir siunčia

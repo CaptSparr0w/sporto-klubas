@@ -1,0 +1,19 @@
+{% extends "bendra/base.html" %}
+{% block title %}{{ pavadinimas }}{% endblock %}
+{% block content %}
+{% include "tvarkarastis/_meniu.html" %}
+<h1>{{ pavadinimas }}</h1>
+{% if aprasymas %}<p>{{ aprasymas }}</p>{% endif %}
+{% if pasiulymas %}{% include "tvarkarastis/_pasiulymas.html" %}{% endif %}
+<form method="post" class="forma">
+  {% csrf_token %}
+  {% include "bendra/_forma.html" with forma=forma %}
+  <button class="mygtukas" type="submit">Patvirtinti</button>
+  <a class="mygtukas mygtukas--antrinis" href="{% url grizti %}">Grįžti</a>
+</form>
+{% if galimi_laikai != None %}
+<h2>Trenerių galimi laikai</h2>
+<p>Laikai nurodyti Lietuvos laiku. Juodraščiai ir pasiūlymai salės nerezervuoja; paskelbiant užimtumas tikrinamas dar kartą.</p>
+{% include "tvarkarastis/_laiku_lentele.html" with laikai=galimi_laikai %}
+{% endif %}
+{% endblock %}

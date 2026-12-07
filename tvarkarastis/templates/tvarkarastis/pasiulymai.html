@@ -1,0 +1,11 @@
+{% extends "bendra/base.html" %}
+{% block title %}Laiko pasiūlymai{% endblock %}
+{% block content %}
+{% include "tvarkarastis/_meniu.html" %}
+<h1>Laiko pasiūlymai</h1>
+{% for pasiulymas in pasiulymai %}
+  {% include "tvarkarastis/_pasiulymas.html" %}
+  {% if user.yra_treneris and pasiulymas.busena == 'laukia' %}<p><a class="mygtukas" href="{% url 'tvarkarastis:atsakymas' pasiulymas.pk %}">Patvirtinti arba atmesti</a></p>{% endif %}
+  {% if user.yra_administratorius and pasiulymas.busena != 'atsaukta' %}<p><a href="{% url 'tvarkarastis:redaguoti' pasiulymas.treniruote_id %}">Koreguoti pasiūlymą</a>{% if pasiulymas.busena == 'patvirtinta' %} · <a href="{% url 'tvarkarastis:paskelbti' pasiulymas.treniruote_id %}">Paskelbti</a>{% endif %}</p>{% endif %}
+{% empty %}<p>Laiko pasiūlymų nėra.</p>{% endfor %}
+{% endblock %}

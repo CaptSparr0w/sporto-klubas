@@ -1,0 +1,9 @@
+{% extends "bendra/base.html" %}
+{% block title %}Veiksmų žurnalas{% endblock %}
+{% block content %}
+{% include "tvarkarastis/_meniu.html" %}
+<h1>Veiksmų žurnalas</h1>
+<table class="lentele"><thead><tr><th>Laikas</th><th>Vykdytojas</th><th>Veiksmas</th><th>Objektas</th><th>ID</th></tr></thead>
+<tbody>{% for i in puslapis %}<tr><td>{{ i.veiksmo_laikas|date:"Y-m-d H:i:s" }}</td><td>{{ i.vykdytojas.vardas_pavarde }}</td><td>{{ i.get_veiksmas_display }}</td><td>{{ i.objekto_tipas }}</td><td>{{ i.objekto_id }}</td></tr>{% empty %}<tr><td colspan="5">Įrašų nėra.</td></tr>{% endfor %}</tbody></table>
+<p>{% if puslapis.has_previous %}<a href="?puslapis={{ puslapis.previous_page_number }}">Ankstesnis</a>{% endif %} {{ puslapis.number }} / {{ puslapis.paginator.num_pages }} {% if puslapis.has_next %}<a href="?puslapis={{ puslapis.next_page_number }}">Kitas</a>{% endif %}</p>
+{% endblock %}

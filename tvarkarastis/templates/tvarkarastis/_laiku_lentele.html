@@ -1,0 +1,7 @@
+<table class="lentele">
+<thead><tr><th>Treneris</th><th>Pradžia</th><th>Pabaiga</th>{% if user.yra_treneris %}<th>Veiksmai</th>{% endif %}</tr></thead>
+<tbody>{% for laikas in laikai %}
+<tr><td>{{ laikas.treneris.vardas_pavarde }}</td><td>{{ laikas.pradzia|date:"Y-m-d H:i" }}</td><td>{{ laikas.pabaiga|date:"Y-m-d H:i" }}</td>
+{% if user.yra_treneris %}<td><a href="{% url 'tvarkarastis:laiko_redagavimas' laikas.pk %}">Redaguoti</a> · <a href="{% url 'tvarkarastis:laiko_salinimas' laikas.pk %}">Pašalinti</a></td>{% endif %}</tr>
+{% empty %}<tr><td colspan="4">Galimų darbo laikų nėra.</td></tr>{% endfor %}</tbody>
+</table>

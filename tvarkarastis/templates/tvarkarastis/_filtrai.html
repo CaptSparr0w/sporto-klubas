@@ -1,0 +1,5 @@
+<form method="get" class="filtrai">
+  {% include "bendra/_forma.html" with forma=forma %}
+  <button type="submit" class="mygtukas">Filtruoti</button>
+  <a href="{{ request.path }}" class="mygtukas mygtukas--antrinis">Išvalyti filtrus</a>
+</form>
