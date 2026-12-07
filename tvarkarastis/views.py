@@ -1,10 +1,11 @@
-from datetime import datetime, time
+from datetime import datetime, time, timedelta
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Count, Q
+from django.db.models import Case, Count, F, IntegerField, Q, When
 from django.core.paginator import Paginator
+from django.http import QueryDict
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
@@ -15,7 +16,8 @@ from paskyros.decorators import role_required
 from paskyros.models import Naudotojas
 from rezervacijos.models import Rezervacija
 from . import services
-from .forms import AtsakymoForma, LaikoForma, TreniruotesForma, TvarkarascioForma, VeiksmoForma
+from .ataskaitos import eksportuoti_csv, sudaryti_ataskaita
+from .forms import AtaskaitosForma, AtsakymoForma, LaikoForma, LankomumoFormos, TreniruotesForma, TvarkarascioForma, VeiksmoForma
 from .models import LaikoPasiulymas, TrenerioGalimasLaikas, Treniruote
 
 STAFAS = (Naudotojas.Role.TRENERIS, Naudotojas.Role.ADMINISTRATORIUS)
@@ -58,8 +60,12 @@ def index(request):
     else:
         qs = qs.none()
     qs = qs.annotate(dalyviu_skaicius=Count("rezervacijos", filter=Q(rezervacijos__busena=Rezervacija.Busena.AKTYVI)))
+    qs = qs.annotate(laisvos_vietos=Case(
+        When(busena=Treniruote.Busena.PASKELBTA, then=F("vietu_limitas")-F("dalyviu_skaicius")),
+        default=None, output_field=IntegerField(),
+    ))
     template = "admin_treniruotes.html" if request.user.yra_administratorius else "mano_treniruotes.html"
-    return render(request, "tvarkarastis/" + template, {"treniruotes": qs, "forma": forma})
+    return render(request, "tvarkarastis/" + template, {"treniruotes": qs, "forma": forma, "dabar": timezone.now()})
 
 
 @role_required(Naudotojas.Role.TRENERIS)
@@ -67,7 +73,7 @@ def index(request):
 def dalyviai(request, pk):
     treniruote = get_object_or_404(Treniruote, pk=pk, treneris=request.user, busena=Treniruote.Busena.PASKELBTA)
     rezervacijos = treniruote.rezervacijos.filter(busena=Rezervacija.Busena.AKTYVI).select_related("klientas").order_by("klientas__pavarde", "klientas__vardas")
-    return render(request, "tvarkarastis/dalyviai.html", {"treniruote": treniruote, "rezervacijos": rezervacijos})
+    return render(request, "tvarkarastis/dalyviai.html", {"treniruote": treniruote, "rezervacijos": rezervacijos, "dabar": timezone.now()})
 
 
 @role_required(*STAFAS)
@@ -216,5 +222,79 @@ def pranesimai(request):
 @role_required(Naudotojas.Role.ADMINISTRATORIUS)
 @require_http_methods(["GET"])
 def zurnalas(request):
-    irasai = VeiksmuZurnalas.objects.filter(objekto_tipas__in=["treniruote", "laikopasiulymas", "treneriogalimaslaikas", "rezervacija"]).select_related("vykdytojas")
+    irasai = VeiksmuZurnalas.objects.filter(objekto_tipas__in=["treniruote", "laikopasiulymas", "treneriogalimaslaikas", "rezervacija", "lankomumas"]).select_related("vykdytojas")
     return render(request, "tvarkarastis/zurnalas.html", {"puslapis": Paginator(irasai, 50).get_page(request.GET.get("puslapis"))})
+
+
+@role_required(Naudotojas.Role.TRENERIS)
+@require_http_methods(["GET", "POST"])
+def lankomumas(request, pk):
+    t = get_object_or_404(Treniruote, pk=pk, treneris=request.user, busena=Treniruote.Busena.PASKELBTA)
+    rezervacijos = list(t.rezervacijos.filter(busena=Rezervacija.Busena.AKTYVI)
+                        .select_related("klientas", "lankomumas__treneris").order_by("klientas__pavarde", "klientas__vardas", "pk"))
+    initial = []
+    for r in rezervacijos:
+        l = getattr(r, "lankomumas", None)
+        initial.append(dict(rezervacija=r.pk, versija=l.versija if l else 0, zyma=l.zyma if l else "nepazymeta"))
+    formos = LankomumoFormos(request.POST if request.method == "POST" else None, initial=initial, prefix="lankomumas")
+    klaida = None
+    if request.method == "POST" and formos.is_valid():
+        try:
+            pakeista = services.saugoti_lankomuma(request.user, pk, formos.cleaned_data)
+        except ValidationError as exc:
+            klaida = " ".join(exc.messages)
+        else:
+            messages.success(request, f"Lankomumas išsaugotas. Pakeistų įrašų: {pakeista}.")
+            return redirect("tvarkarastis:lankomumas", pk=pk)
+    pagal_id = {r.pk: r for r in rezervacijos}
+    for forma in formos:
+        try:
+            forma.rezervacijos_duomenys = pagal_id.get(int(forma["rezervacija"].value()))
+        except (ValueError, TypeError):
+            forma.rezervacijos_duomenys = None
+        forma.fields["zyma"].widget.attrs["aria-label"] = (
+            f"{forma.rezervacijos_duomenys.klientas.vardas_pavarde}: lankomumas"
+            if forma.rezervacijos_duomenys else "Lankomumo žyma")
+        if t.pabaiga > timezone.now():
+            forma.fields["zyma"].disabled = True
+    return render(request, "tvarkarastis/lankomumas.html", {
+        "treniruote": t, "formos": formos, "klaida": klaida, "galima_zymeti": t.pabaiga <= timezone.now(),
+    })
+
+
+@role_required(Naudotojas.Role.ADMINISTRATORIUS)
+@require_http_methods(["GET"])
+def ataskaitos(request):
+    # Numatyta paskutinių 30 dienų ataskaita; aiškiai išvalius filtrus galima
+    # pasirinkti ir visą istoriją. CSV naudoja tiksliai tuos pačius filtrus.
+    duomenys = request.GET if request.GET else {
+        "nuo": timezone.localdate()-timedelta(days=29), "iki": timezone.localdate(),
+    }
+    forma = AtaskaitosForma(duomenys)
+    qs = Treniruote.objects.all()
+    galioja = forma.is_valid()
+    d = forma.cleaned_data if galioja else {}
+    if galioja:
+        qs = filtruoti(qs, d)
+        if d.get("pavadinimas"):
+            qs = qs.filter(pavadinimas__icontains=d["pavadinimas"])
+        if d.get("treneris"):
+            qs = qs.filter(treneris=d["treneris"])
+        if d.get("sale"):
+            qs = qs.filter(sale=d["sale"])
+        if d.get("busena"):
+            qs = qs.filter(busena=d["busena"])
+    else:
+        qs = qs.none()
+    ataskaita = sudaryti_ataskaita(qs, d)
+    if galioja and request.GET.get("formatas") == "csv":
+        return eksportuoti_csv(ataskaita)
+    filtrai = QueryDict(mutable=True)
+    for k, v in d.items():
+        if v is not None:
+            filtrai[k] = v.pk if hasattr(v, "pk") else str(v)
+    filtrai["formatas"] = "csv"
+    return render(request, "tvarkarastis/ataskaitos.html", {
+        **ataskaita, "forma": forma, "galioja": galioja, "csv_filtrai": filtrai.urlencode(),
+        "sugeneruota_at": timezone.now(),
+    })

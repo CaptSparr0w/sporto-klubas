@@ -1,0 +1,9 @@
+.ataskaita__suvestine { margin: 1.25rem 0; }
+.ataskaita__suvestine strong { display: block; font-size: 1.6rem; color: var(--pagrindine); }
+.ataskaita__grafikai { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 1rem; margin: 1.25rem 0; }
+.ataskaita__grafikai progress { display: block; width: 100%; height: 1.25rem; accent-color: var(--pagrindine); }
+.ataskaita__grafikai .dalyvavo { accent-color: var(--sekme); }
+.ataskaita__grafikai .nedalyvavo { accent-color: var(--klaida); }
+.ataskaita__grafikai .nepazymeta { accent-color: var(--ispejimas); }
+.ataskaita__grafikai label { display: block; margin-top: .75rem; }
+.ataskaita__grafikai h3 { margin-top: 0; }

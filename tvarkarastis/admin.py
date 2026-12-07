@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import TrenerioGalimasLaikas, Treniruote
+from .models import Lankomumas, TrenerioGalimasLaikas, Treniruote
 
 
 class TikPerziuraAdmin(admin.ModelAdmin):
@@ -26,3 +26,9 @@ class TreniruoteAdmin(TikPerziuraAdmin):
 class TrenerioGalimasLaikasAdmin(TikPerziuraAdmin):
     list_display = ("treneris", "pradzia", "pabaiga")
     list_filter = ("treneris",)
+
+
+@admin.register(Lankomumas)
+class LankomumasAdmin(TikPerziuraAdmin):
+    list_display = ("rezervacija", "zyma", "treneris", "zymeta_at")
+    list_filter = ("zyma", "treneris")

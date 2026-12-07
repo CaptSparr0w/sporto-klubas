@@ -105,13 +105,16 @@ Testams MySQL naudotojas turi turėti teisę kurti duomenų bazes (root ją turi
 
 ### Trenerio ir administratoriaus tvarkaraščio funkcijos
 
-Realizuoti DR13–DR15, DR23–DR30, PF1, PF4 ir atitinkami PF6 veiksmai.
+Realizuoti DR13–DR15, DR23–DR31, DR42, DR46, PF1, PF4, treniruočių filtravimas PF5
+ir atitinkami PF6 veiksmai, įskaitant faktinį lankomumą ir statistines ataskaitas.
 Detalus demonstravimo ir patikros aprašas: [tvarkarastis/README.md](tvarkarastis/README.md).
 
 Po atnaujinimo vykdykite `.\.venv\Scripts\python.exe manage.py migrate`.
 Migracija prideda pasiūlymų lentelę, tvarkaraščio užrakto įrašą ir paskelbimo laiką;
 esamos treniruotės bei rezervacijos išlieka. Anksčiau paskelbtų treniruočių istorinis
 paskelbimo laikas paliekamas nežinomas.
+Migracija `tvarkarastis.0003_lankomumas` papildomai sukuria lankomumo lentelę,
+susietą su esamomis rezervacijomis, nekeisdama rezervacijų istorijos.
 
 ### 1.9. Kasdienė narystės patikra
 

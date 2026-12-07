@@ -1,10 +1,11 @@
 """Galutinės PF1 patikros ir pakeitimai vykdomi vienoje transakcijoje."""
 from functools import partial
 
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
+from django.shortcuts import get_object_or_404
 
 from bendra.models import VeiksmuZurnalas
 from bendra.zurnalas import registruoti_veiksma
@@ -12,7 +13,7 @@ from narystes.galiojimas import galiojancios_narystes
 from paskyros.laiskai import _siusti
 from paskyros.models import Naudotojas
 from rezervacijos.models import Rezervacija, RezervacijosPranesimas
-from .models import LaikoPasiulymas, TrenerioGalimasLaikas, Treniruote, TvarkarascioUzraktas
+from .models import LaikoPasiulymas, Lankomumas, TrenerioGalimasLaikas, Treniruote, TvarkarascioUzraktas
 
 
 LAUKAI = ("pavadinimas", "treneris", "sale", "pradzia", "trukme_min", "vietu_limitas")
@@ -208,3 +209,41 @@ def nutraukti(vykdytojas, pk, versija, salinti=False):
             p.busena = LaikoPasiulymas.Busena.ATSAUKTA
             p.save()
             registruoti_veiksma(vykdytojas, V.ATSAUKTA, p)
+
+
+@transaction.atomic
+def saugoti_lankomuma(vykdytojas, pk, duomenys):
+    """Visas dalyvių sąrašas išsaugomas kartu arba nekeičiamas nė vienas įrašas."""
+    if not vykdytojas.yra_treneris:
+        raise PermissionDenied
+    t = get_object_or_404(Treniruote.objects.select_for_update(), pk=pk, treneris=vykdytojas)
+    if t.busena != Treniruote.Busena.PASKELBTA or t.pabaiga > timezone.now():
+        raise ValidationError("Lankomumą galima žymėti tik pasibaigus paskelbtai treniruotei.")
+    rezervacijos = list(t.rezervacijos.select_for_update().filter(busena=Rezervacija.Busena.AKTYVI))
+    ids = {r.pk for r in rezervacijos}
+    if any(not {"rezervacija", "versija", "zyma"}.issubset(d) for d in duomenys):
+        raise ValidationError("Pateikti ne visi lankomumo duomenys. Atnaujinkite puslapį.")
+    if len(duomenys) != len(ids) or {d["rezervacija"] for d in duomenys} != ids:
+        raise ValidationError("Dalyvių sąrašas pasikeitė arba pateikta svetima rezervacija. Atnaujinkite puslapį.")
+    esami = {l.rezervacija_id: l for l in Lankomumas.objects.select_for_update().filter(rezervacija_id__in=ids)}
+    for d in duomenys:
+        l = esami.get(d["rezervacija"])
+        if (l.versija if l else 0) != d["versija"]:
+            raise ValidationError("Lankomumo duomenys jau pasikeitė. Atnaujinkite puslapį ir pakartokite veiksmą.")
+        if d["zyma"] not in Lankomumas.Zyma.values:
+            raise ValidationError("Neteisinga lankomumo žyma.")
+    pakeista = 0
+    for d in duomenys:
+        l = esami.get(d["rezervacija"])
+        if (l.zyma if l else Lankomumas.Zyma.NEPAZYMETA) == d["zyma"]:
+            continue
+        veiksmas = V.PAKEISTA if l else V.SUKURTA
+        if l:
+            l.versija += 1
+        else:
+            l = Lankomumas(rezervacija_id=d["rezervacija"])
+        l.zyma, l.treneris, l.zymeta_at = d["zyma"], vykdytojas, timezone.now()
+        l.save()
+        registruoti_veiksma(vykdytojas, veiksmas, l)
+        pakeista += 1
+    return pakeista

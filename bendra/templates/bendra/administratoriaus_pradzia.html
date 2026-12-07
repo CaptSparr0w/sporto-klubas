@@ -3,6 +3,7 @@
 {% block content %}
 <h1>Administravimas</h1>
 <div class="korteles">
+  <a class="kortele" href="{% url 'tvarkarastis:ataskaitos' %}"><h2>Ataskaitos</h2><p>Rezervacijos, faktinis lankomumas, grupių užpildymas ir diagramos.</p></a>
   <a class="kortele" href="{% url 'tvarkarastis:laikai' %}"><h2>Trenerių galimi laikai</h2><p>Darbo laikų peržiūra sudarant tvarkaraštį.</p></a>
   <a class="kortele" href="{% url 'tvarkarastis:pasiulymai' %}"><h2>Laiko derinimas</h2><p>Treneriams pateikti pasiūlymai ir jų atsakymai.</p></a>
   <a class="kortele" href="{% url 'tvarkarastis:pranesimai' %}"><h2>Pranešimai</h2><p>Trenerių atsakymai į pasiūlymus.</p></a>
