@@ -1,0 +1,29 @@
+{% extends "bendra/base.html" %}
+{% block title %}Faktinis lankomumas{% endblock %}
+{% block content %}
+{% include "tvarkarastis/_meniu.html" %}
+<h1>Faktinis lankomumas</h1>
+<p>{{ treniruote.pavadinimas }} · {{ treniruote.pradzia|date:"Y-m-d H:i" }}–{{ treniruote.pabaiga|date:"H:i" }} · {{ treniruote.get_sale_display }}</p>
+{% if not galima_zymeti %}<p class="pranesimas pranesimas--info">Lankomumą galėsite registruoti tik pasibaigus treniruotei.</p>{% endif %}
+{% if klaida %}<p class="pranesimas pranesimas--error" role="alert">{{ klaida }}</p>{% endif %}
+<form method="post">
+  {% csrf_token %}
+  {{ formos.management_form }}
+  {% if formos.non_form_errors %}<div class="pranesimas pranesimas--error" role="alert">{{ formos.non_form_errors }}</div>{% endif %}
+  <div class="lentele-apvalkalas">
+  <table class="lentele">
+  <thead><tr><th>Vardas ir pavardė</th><th>Lankomumo žyma</th><th>Paskutinis žymėjimas</th><th>Pažymėjo</th></tr></thead>
+  <tbody>{% for forma in formos %}
+    <tr>
+      <td>{{ forma.rezervacijos_duomenys.klientas.vardas_pavarde|default:"Neteisinga rezervacija" }}{% for hidden in forma.hidden_fields %}{{ hidden }}{{ hidden.errors }}{% endfor %}</td>
+      <td><div class="laukas">{{ forma.zyma }}{{ forma.zyma.errors }}</div>{{ forma.non_field_errors }}</td>
+      <td>{{ forma.rezervacijos_duomenys.lankomumas.zymeta_at|date:"Y-m-d H:i"|default:"–" }}</td>
+      <td>{{ forma.rezervacijos_duomenys.lankomumas.treneris.vardas_pavarde|default:"–" }}</td>
+    </tr>
+  {% empty %}<tr><td colspan="4">Aktyvių rezervacijų nėra.</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% if galima_zymeti and formos.total_form_count %}<p><button class="mygtukas" type="submit">Išsaugoti lankomumą</button></p>{% endif %}
+</form>
+<p>Atšauktos rezervacijos neįtraukiamos. „Nepažymėta“ reiškia, kad dalyvavimas dar neįvertintas. Visos pakeistos žymos išsaugomos kartu ir registruojamos veiksmų žurnale.</p>
+<p><a href="{% url 'tvarkarastis:index' %}">Grįžti į savo treniruotes</a></p>
+{% endblock %}
