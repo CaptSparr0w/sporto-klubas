@@ -21,6 +21,9 @@ class DuomenuPrasymuTestai(Duomenys,Sasajos,TestCase):
         return p
 
     def test_ta59_visu_tipu_prasymai_ir_uzbaigimas(self):
+        # Jei modelio nėra, praleidžiamas vienas metodas, o ne kiekvienas subTest.
+        self.model('request_model')
+        self.url('request_create'); self.url('request_list')
         f=CONFIG['request_fields']; ids=[]
         for kind in CONFIG['request_types']:
             with self.subTest(kind=kind):

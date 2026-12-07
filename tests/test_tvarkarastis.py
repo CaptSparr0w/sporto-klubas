@@ -43,6 +43,31 @@ class TvarkarascioPerziurosTestai(Duomenys, TestCase):
                 self.assertEqual([t.pk for t in ats.context['treniruotes']], [self.t.pk])
 
 
+        # TA-42: papildomai tikrinamos trenerio ir administratoriaus sąsajos.
+        staff_url = reverse('tvarkarastis:index')
+        self.client.force_login(self.treneris)
+        ats = self.client.get(staff_url)
+        self.assertEqual(ats.status_code, 200)
+        self.assertIn(self.t.pk, {t.pk for t in ats.context['treniruotes']})
+        self.assertNotIn(kita.pk, {t.pk for t in ats.context['treniruotes']})
+        self.assertTrue(all(t.busena == Treniruote.Busena.PASKELBTA for t in ats.context['treniruotes']))
+        ats = self.client.get(staff_url, {'pavadinimas': 'Joga'})
+        self.assertEqual([t.pk for t in ats.context['treniruotes']], [self.t.pk])
+        ats = self.client.get(reverse('tvarkarastis:dalyviai', args=[self.t.pk]))
+        self.assertEqual(ats.status_code, 200)
+        self.assertEqual([r.klientas_id for r in ats.context['rezervacijos']], [self.b.pk])
+        self.assertEqual(self.client.get(reverse('tvarkarastis:dalyviai', args=[kita.pk])).status_code, 404)
+        self.client.force_login(self.admin)
+        ats = self.client.get(staff_url)
+        self.assertEqual(ats.status_code, 200)
+        self.assertEqual({t.pk for t in ats.context['treniruotes']}, set(Treniruote.objects.values_list('pk', flat=True)))
+        row = next(t for t in ats.context['treniruotes'] if t.pk == self.t.pk)
+        self.assertEqual(row.dalyviu_skaicius, 1)
+        self.assertEqual(row.vietu_limitas-row.dalyviu_skaicius, 1)
+        ats = self.client.get(staff_url, {'treneris': kitas_treneris.pk})
+        self.assertEqual([t.pk for t in ats.context['treniruotes']], [kita.pk])
+
+
 class TvarkarascioVientisumoTestai(Duomenys, TestCase):
     def setUp(self):
         self.paruosti()
