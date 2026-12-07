@@ -1,0 +1,55 @@
+{
+  "routes": {},
+  "fields": {},
+  "values": {},
+  "proposal_model": "tvarkarastis.LaikoPasiulymas",
+  "proposal_fields": {
+    "training": "treniruote",
+    "start": "pradzia",
+    "state": "busena"
+  },
+  "proposal_states": {
+    "accepted": "patvirtinta",
+    "rejected": "atmesta"
+  },
+  "attendance_model": "tvarkarastis.Lankomumas",
+  "attendance_fields": {
+    "reservation": "rezervacija",
+    "state": "busena"
+  },
+  "attendance_states": {
+    "present": "dalyvavo",
+    "absent": "nedalyvavo",
+    "unmarked": "nepazymeta"
+  },
+  "request_model": "bendra.DuomenuSubjektoPrasymas",
+  "request_fields": {
+    "client": "naudotojas",
+    "type": "tipas",
+    "state": "busena",
+    "result": "rezultatas",
+    "completed": "uzbaigta_at"
+  },
+  "request_types": [
+    "prieiga",
+    "taisymas",
+    "istrynimas",
+    "apribojimas",
+    "perkeliamumas"
+  ],
+  "request_completed_state": "uzbaigtas",
+  "report_context": {
+    "rows": "ataskaitos",
+    "training": "treniruote_id",
+    "fill": "uzpildymas",
+    "present": "dalyvavo",
+    "unmarked": "nepazymeta"
+  },
+  "list_context": {
+    "laikai": "laikai",
+    "admin_laikai": "laikai",
+    "trainer_list": "treniruotes",
+    "request_list": "prasymai"
+  },
+  "publish_requires_proposal": true
+}
