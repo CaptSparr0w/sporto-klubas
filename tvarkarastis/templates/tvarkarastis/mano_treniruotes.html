@@ -1,0 +1,40 @@
+{% extends "bendra/base.html" %}
+{% block title %}Mano treniruotės{% endblock %}
+
+{% block content %}
+{% include "tvarkarastis/_meniu.html" %}
+<h1>Mano treniruotės</h1>
+{% include "tvarkarastis/_filtrai.html" %}
+
+<table class="lentele">
+    <thead>
+        <tr>
+            <th>Treniruotė</th>
+            <th>Pradžia</th>
+            <th>Trukmė</th>
+            <th>Salė</th>
+            <th>Dalyviai</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for treniruote in treniruotes %}
+        <tr>
+            <td>{{ treniruote.pavadinimas }}</td>
+            <td>{{ treniruote.pradzia|date:"Y-m-d H:i" }}</td>
+            <td>{{ treniruote.trukme_min }} min.</td>
+            <td>{{ treniruote.get_sale_display }}</td>
+            <td>
+                <a href="{% url 'tvarkarastis:dalyviai' treniruote.pk %}">
+                    {{ treniruote.dalyviu_skaicius }} /
+                    {{ treniruote.vietu_limitas }}
+                </a>
+            </td>
+        </tr>
+        {% empty %}
+        <tr>
+            <td colspan="5">Paskelbtų treniruočių nėra.</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

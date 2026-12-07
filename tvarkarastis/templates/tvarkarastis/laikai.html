@@ -1,0 +1,9 @@
+{% extends "bendra/base.html" %}
+{% block title %}Galimi darbo laikai{% endblock %}
+{% block content %}
+{% include "tvarkarastis/_meniu.html" %}
+<h1>Galimi darbo laikai</h1>
+{% if user.yra_treneris %}<p><a class="mygtukas" href="{% url 'tvarkarastis:laiko_kurimas' %}">Pridėti darbo laiką</a></p>{% endif %}
+{% include "tvarkarastis/_filtrai.html" %}
+{% include "tvarkarastis/_laiku_lentele.html" %}
+{% endblock %}

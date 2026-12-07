@@ -1,0 +1,7 @@
+<div class="kortele">
+  <h2>Siūlomi duomenys (versija {{ pasiulymas.versija }})</h2>
+  <p>{{ pasiulymas.pavadinimas }} · {{ pasiulymas.treneris.vardas_pavarde }}</p>
+  <p>{{ pasiulymas.pradzia|date:"Y-m-d H:i" }}–{{ pasiulymas.pabaiga|date:"H:i" }} · {{ pasiulymas.get_sale_display }} · Vietų: {{ pasiulymas.vietu_limitas }}</p>
+  <p>{{ pasiulymas.get_busena_display }}{% if pasiulymas.atsakyta_at %} · {{ pasiulymas.atsakyta_at|date:"Y-m-d H:i" }}{% endif %}</p>
+  {% if pasiulymas.atsakymas %}<p>Trenerio komentaras: {{ pasiulymas.atsakymas }}</p>{% endif %}
+</div>

@@ -1,0 +1,41 @@
+{% extends "bendra/base.html" %}
+{% block title %}Treniruotės dalyviai{% endblock %}
+
+{% block content %}
+{% include "tvarkarastis/_meniu.html" %}
+<h1>{{ treniruote.pavadinimas }} – dalyviai</h1>
+
+<p>
+    {{ treniruote.pradzia|date:"Y-m-d H:i" }}
+    · {{ treniruote.get_sale_display }}
+</p>
+
+<p>
+    <a class="mygtukas" href="{% url 'tvarkarastis:index' %}">
+        Grįžti į treniruotes
+    </a>
+</p>
+
+<table class="lentele">
+    <thead>
+        <tr>
+            <th>Nr.</th>
+            <th>Vardas</th>
+            <th>Pavardė</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for rezervacija in rezervacijos %}
+        <tr>
+            <td>{{ forloop.counter }}</td>
+            <td>{{ rezervacija.klientas.vardas }}</td>
+            <td>{{ rezervacija.klientas.pavarde }}</td>
+        </tr>
+        {% empty %}
+        <tr>
+            <td colspan="3">Užsiregistravusių dalyvių nėra.</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}
