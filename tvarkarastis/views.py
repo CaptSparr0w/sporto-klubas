@@ -1,11 +1,220 @@
-"""
-4 žmogus: DR13–DR15, DR23–DR24: treniruočių kūrimas, trenerių užimtumas, dalyvių sąrašai.
+from datetime import datetime, time
 
-Laikinas pradinis langas – pakeiskite jį savo funkcionalumu.
-Prieigos teisėms naudokite paskyros.decorators.role_required.
-"""
-from bendra.views import kuriama
+from django.contrib import messages
+from django.core.exceptions import ValidationError
+from django.db import transaction
+from django.db.models import Count, Q
+from django.core.paginator import Paginator
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.views.decorators.http import require_http_methods
+
+from bendra.models import VeiksmuZurnalas
+from bendra.zurnalas import registruoti_veiksma
+from paskyros.decorators import role_required
+from paskyros.models import Naudotojas
+from rezervacijos.models import Rezervacija
+from . import services
+from .forms import AtsakymoForma, LaikoForma, TreniruotesForma, TvarkarascioForma, VeiksmoForma
+from .models import LaikoPasiulymas, TrenerioGalimasLaikas, Treniruote
+
+STAFAS = (Naudotojas.Role.TRENERIS, Naudotojas.Role.ADMINISTRATORIUS)
 
 
+def filtruoti(qs, d, laukas="pradzia"):
+    if d.get("nuo"):
+        qs = qs.filter(**{laukas + "__gte": timezone.make_aware(datetime.combine(d["nuo"], time.min))})
+    if d.get("iki"):
+        qs = qs.filter(**{laukas + "__lte": timezone.make_aware(datetime.combine(d["iki"], time.max))})
+    return qs
+
+
+def klaidos(forma, exc):
+    for tekstas in exc.messages:
+        forma.add_error(None, tekstas)
+
+
+@role_required(*STAFAS)
+@require_http_methods(["GET"])
 def index(request):
-    return kuriama(request, pavadinimas="Treniruočių tvarkaraščio valdymas", atsakingas="4 žmogus")
+    forma = TvarkarascioForma(request.GET)
+    qs = Treniruote.objects.select_related("treneris", "pasiulymas__treneris")
+    if request.user.yra_treneris:
+        qs = qs.filter(treneris=request.user, busena=Treniruote.Busena.PASKELBTA)
+        forma.fields.pop("treneris")
+        forma.fields.pop("busena")
+    if forma.is_valid():
+        d = forma.cleaned_data
+        qs = filtruoti(qs, d)
+        if d.get("pavadinimas"):
+            qs = qs.filter(pavadinimas__icontains=d["pavadinimas"])
+        if d.get("treneris"):
+            qs = qs.filter(treneris=d["treneris"])
+        if d.get("busena"):
+            if d["busena"] in ("laukia", "patvirtinta", "atmesta"):
+                qs = qs.filter(pasiulymas__busena=d["busena"])
+            else:
+                qs = qs.filter(busena=d["busena"])
+    else:
+        qs = qs.none()
+    qs = qs.annotate(dalyviu_skaicius=Count("rezervacijos", filter=Q(rezervacijos__busena=Rezervacija.Busena.AKTYVI)))
+    template = "admin_treniruotes.html" if request.user.yra_administratorius else "mano_treniruotes.html"
+    return render(request, "tvarkarastis/" + template, {"treniruotes": qs, "forma": forma})
+
+
+@role_required(Naudotojas.Role.TRENERIS)
+@require_http_methods(["GET"])
+def dalyviai(request, pk):
+    treniruote = get_object_or_404(Treniruote, pk=pk, treneris=request.user, busena=Treniruote.Busena.PASKELBTA)
+    rezervacijos = treniruote.rezervacijos.filter(busena=Rezervacija.Busena.AKTYVI).select_related("klientas").order_by("klientas__pavarde", "klientas__vardas")
+    return render(request, "tvarkarastis/dalyviai.html", {"treniruote": treniruote, "rezervacijos": rezervacijos})
+
+
+@role_required(*STAFAS)
+@require_http_methods(["GET"])
+def laikai(request):
+    forma = TvarkarascioForma(request.GET)
+    for k in ("pavadinimas", "busena"):
+        forma.fields.pop(k)
+    qs = TrenerioGalimasLaikas.objects.select_related("treneris")
+    if request.user.yra_treneris:
+        qs = qs.filter(treneris=request.user)
+        forma.fields.pop("treneris")
+    if forma.is_valid():
+        d = forma.cleaned_data
+        # Galimi intervalai rodomi, jei bent dalis jų patenka į laikotarpį.
+        if d.get("nuo"):
+            qs = qs.filter(pabaiga__gt=timezone.make_aware(datetime.combine(d["nuo"], time.min)))
+        if d.get("iki"):
+            qs = qs.filter(pradzia__lte=timezone.make_aware(datetime.combine(d["iki"], time.max)))
+        if d.get("treneris"):
+            qs = qs.filter(treneris=d["treneris"])
+    else:
+        qs = qs.none()
+    return render(request, "tvarkarastis/laikai.html", {"laikai": qs, "forma": forma})
+
+
+@role_required(Naudotojas.Role.TRENERIS)
+@require_http_methods(["GET", "POST"])
+def laiko_forma(request, pk=None):
+    laikas = get_object_or_404(TrenerioGalimasLaikas, pk=pk, treneris=request.user) if pk else TrenerioGalimasLaikas(treneris=request.user)
+    forma = LaikoForma(request.POST if request.method == "POST" else None, instance=laikas)
+    if request.method == "POST" and forma.is_valid():
+        try:
+            with transaction.atomic():
+                services.uzrakinti()
+                if pk:
+                    get_object_or_404(TrenerioGalimasLaikas.objects.select_for_update(), pk=pk, treneris=request.user)
+                services.tikrinti_laika(request.user, forma.instance)
+                forma.save()
+                registruoti_veiksma(request.user, services.V.PAKEISTA if pk else services.V.SUKURTA, forma.instance)
+        except ValidationError as exc:
+            klaidos(forma, exc)
+        else:
+            messages.success(request, "Galimas darbo laikas išsaugotas.")
+            return redirect("tvarkarastis:laikai")
+    return render(request, "tvarkarastis/forma.html", {"forma": forma, "pavadinimas": "Galimas darbo laikas", "grizti": "tvarkarastis:laikai"})
+
+
+@role_required(Naudotojas.Role.TRENERIS)
+@require_http_methods(["GET", "POST"])
+def laiko_salinimas(request, pk):
+    laikas = get_object_or_404(TrenerioGalimasLaikas, pk=pk, treneris=request.user)
+    forma = VeiksmoForma(request.POST if request.method == "POST" else None, initial={"versija": 0})
+    if request.method == "POST" and forma.is_valid():
+        try:
+            with transaction.atomic():
+                services.uzrakinti()
+                laikas = get_object_or_404(TrenerioGalimasLaikas.objects.select_for_update(), pk=pk, treneris=request.user)
+                services.tikrinti_laika(request.user, laikas, salinti=True)
+                registruoti_veiksma(request.user, services.V.PASALINTA, laikas)
+                laikas.delete()
+        except ValidationError as exc:
+            klaidos(forma, exc)
+        else:
+            messages.success(request, "Darbo laiko intervalas pašalintas.")
+            return redirect("tvarkarastis:laikai")
+    return render(request, "tvarkarastis/forma.html", {"forma": forma, "pavadinimas": "Pašalinti darbo laiką", "aprasymas": str(laikas), "grizti": "tvarkarastis:laikai"})
+
+
+@role_required(Naudotojas.Role.ADMINISTRATORIUS)
+@require_http_methods(["GET", "POST"])
+def treniruotes_forma(request, pk=None):
+    t = get_object_or_404(Treniruote, pk=pk) if pk else None
+    p = LaikoPasiulymas.objects.filter(treniruote=t).first() if t else None
+    initial = {"versija": p.versija if p else 0}
+    if t and not p:
+        initial.update({k: getattr(t, k) for k in services.LAUKAI})
+    forma = TreniruotesForma(request.POST if request.method == "POST" else None, instance=p, initial=initial)
+    if request.method == "POST" and forma.is_valid():
+        try:
+            services.saugoti_pasiulyma(request.user, forma.cleaned_data, pk)
+        except ValidationError as exc:
+            klaidos(forma, exc)
+        else:
+            messages.success(request, "Pasiūlymas išsaugotas ir perduotas treneriui. Paskelbtas tvarkaraštis bus pakeistas tik patvirtinus paskelbimą.")
+            return redirect("tvarkarastis:index")
+    return render(request, "tvarkarastis/forma.html", {
+        "forma": forma, "pavadinimas": "Redaguoti treniruotės pasiūlymą" if t else "Nauja treniruotė",
+        "aprasymas": "Pakeitus pasiūlymą reikės naujo trenerio patvirtinimo. Trenerių galimi laikai pateikti žemiau.",
+        "grizti": "tvarkarastis:index", "galimi_laikai": TrenerioGalimasLaikas.objects.filter(pabaiga__gt=timezone.now()).select_related("treneris"),
+    })
+
+
+@role_required(*STAFAS)
+@require_http_methods(["GET"])
+def pasiulymai(request):
+    qs = LaikoPasiulymas.objects.select_related("treneris", "treniruote")
+    if request.user.yra_treneris:
+        qs = qs.filter(treneris=request.user)
+    return render(request, "tvarkarastis/pasiulymai.html", {"pasiulymai": qs})
+
+
+@role_required(Naudotojas.Role.TRENERIS)
+@require_http_methods(["GET", "POST"])
+def atsakymas(request, pk):
+    p = get_object_or_404(LaikoPasiulymas, pk=pk, treneris=request.user)
+    forma = AtsakymoForma(request.POST if request.method == "POST" else None, initial={"versija": p.versija})
+    if request.method == "POST" and forma.is_valid():
+        try:
+            services.atsakyti(request.user, pk, forma.cleaned_data)
+        except ValidationError as exc:
+            klaidos(forma, exc)
+        else:
+            messages.success(request, "Atsakymas perduotas administratoriui.")
+            return redirect("tvarkarastis:pasiulymai")
+    return render(request, "tvarkarastis/forma.html", {"forma": forma, "pavadinimas": "Atsakyti į laiko pasiūlymą", "pasiulymas": p, "grizti": "tvarkarastis:pasiulymai"})
+
+
+@role_required(Naudotojas.Role.ADMINISTRATORIUS)
+@require_http_methods(["GET", "POST"])
+def veiksmas(request, pk, veiksmas):
+    t = get_object_or_404(Treniruote, pk=pk)
+    p = LaikoPasiulymas.objects.filter(treniruote=t).first()
+    forma = VeiksmoForma(request.POST if request.method == "POST" else None, initial={"versija": p.versija if p else 0})
+    pavadinimai = {"paskelbti": "Paskelbti treniruotę", "atsaukti": "Atšaukti treniruotę ir aktyvias rezervacijas", "pasalinti": "Pašalinti treniruotę be rezervacijų istorijos"}
+    if request.method == "POST" and forma.is_valid():
+        try:
+            if veiksmas == "paskelbti":
+                services.paskelbti(request.user, pk, forma.cleaned_data["versija"])
+            else:
+                services.nutraukti(request.user, pk, forma.cleaned_data["versija"], salinti=veiksmas == "pasalinti")
+        except ValidationError as exc:
+            klaidos(forma, exc)
+        else:
+            messages.success(request, "Veiksmas atliktas. Susijusiems naudotojams pateikti pranešimai.")
+            return redirect("tvarkarastis:index")
+    return render(request, "tvarkarastis/forma.html", {"forma": forma, "pavadinimas": pavadinimai[veiksmas], "aprasymas": str(t), "pasiulymas": p, "grizti": "tvarkarastis:index"})
+
+
+@role_required(*STAFAS)
+@require_http_methods(["GET"])
+def pranesimai(request):
+    return render(request, "tvarkarastis/pranesimai.html", {"pranesimai": request.user.rezervaciju_pranesimai.all()})
+
+
+@role_required(Naudotojas.Role.ADMINISTRATORIUS)
+@require_http_methods(["GET"])
+def zurnalas(request):
+    irasai = VeiksmuZurnalas.objects.filter(objekto_tipas__in=["treniruote", "laikopasiulymas", "treneriogalimaslaikas", "rezervacija"]).select_related("vykdytojas")
+    return render(request, "tvarkarastis/zurnalas.html", {"puslapis": Paginator(irasai, 50).get_page(request.GET.get("puslapis"))})

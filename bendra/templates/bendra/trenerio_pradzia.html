@@ -3,6 +3,9 @@
 {% block content %}
 <h1>Sveiki, {{ user.vardas }}!</h1>
 <div class="korteles">
+  <a class="kortele" href="{% url 'tvarkarastis:laikai' %}"><h2>Galimi darbo laikai</h2><p>Pateikti, keisti ir pašalinti savo galimus laikus.</p></a>
+  <a class="kortele" href="{% url 'tvarkarastis:pasiulymai' %}"><h2>Laiko pasiūlymai</h2><p>Patvirtinti arba atmesti administratoriaus siūlomą laiką.</p></a>
+  <a class="kortele" href="{% url 'tvarkarastis:pranesimai' %}"><h2>Pranešimai</h2><p>Tvarkaraščio paskelbimai ir pakeitimai.</p></a>
   <a class="kortele" href="{% url 'tvarkarastis:index' %}">
     <h2>Mano treniruotės</h2>
     <p>Vedamos treniruotės, dalyvių sąrašai ir galimi darbo laikai.</p>
