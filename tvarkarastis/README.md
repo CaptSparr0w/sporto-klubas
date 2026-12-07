@@ -44,6 +44,16 @@ Testai naudoja atskirą testinę MySQL bazę; pagrindinės bazės įrašų jie n
 9. Treneris ir administratorius pranešimus mato skiltyje **Pranešimai**, klientas –
    **Mano rezervacijos**. El. laiškai, naudojant numatytą pašto posistemę, rodomi
    serverio terminale. Administratorius veiksmus peržiūri **Veiksmų žurnale**.
+10. Trenerio skiltyje **Mano treniruotės** pasirinkite pasibaigusios treniruotės
+    **Žymėti lankomumą**. Prie dalyvių pasirinkite **Dalyvavo**, **Nedalyvavo** arba
+    **Nepažymėta** ir išsaugokite visą sąrašą. Vėliau žymas galima koreguoti.
+    Pavyzdžiui, pradinių duomenų Jono treniruotė `/tvarkarastis/1/lankomumas/`
+    leidžia išbandyti lankomumą. Būsimų ir vykstančių treniruočių žymėti negalima.
+11. Administratoriaus skiltyje **Ataskaitos** pasirinkite laikotarpį ir spauskite
+    **Generuoti ataskaitą**. Palyginkite rezervacijas, faktinį lankomumą ir grupių
+    užpildymą lentelėje bei diagramose pagal trenerį. Galite filtruoti pagal
+    trenerį, salę, pavadinimą, būseną, treniruotės etapą, lankomumo duomenis ir
+    užpildymo intervalą. **Atsisiųsti CSV** eksportuoja tuos pačius atrinktus duomenis.
 
 Esamos testinės paskyros aprašytos pagrindiniame README. Administratoriaus
 prisijungimo kodas pateikiamas serverio terminale; autentifikavimo tvarka nepakeista.
@@ -60,8 +70,11 @@ Patogu trenerį ir administratorių atidaryti atskiruose naršyklės profiliuose
 | DR27–DR29 | Tik pasiūlymo gavėjo atsakymas; būsena, komentaras, atsakymo laikas, versija; redagavimas panaikina patvirtinimą. |
 | DR28 | Administratoriaus laikų peržiūra ir filtrai, galimų laikų lentelė treniruotės formoje. |
 | DR30, PF1 | Galutinė duomenų, galimų laikų, salės, trenerio, vietų ir narysčių patikra vienoje transakcijoje prieš paskelbimą. |
+| DR31 | Administratoriaus rezervacijų, faktinio lankomumo ir grupių užpildymo ataskaitos; filtrai, diagramos pagal trenerį ir CSV eksportas. |
+| DR42 | Visos treniruotės, būsenos, aktyvių rezervacijų skaičiai, vietų limitai ir atskiras laisvų vietų rodiklis. |
+| DR46 | Tik savo pasibaigusios paskelbtos treniruotės lankomumo registravimas ir koregavimas; atšauktos rezervacijos neįtraukiamos. |
 | PF4 | Pranešimai ir laiškai treneriams bei aktyvių rezervacijų klientams; pakeitus trenerį informuojami abu treneriai. |
-| PF6 | Esamas veiksmų žurnalas: treniruotės, pasiūlymai, galimi laikai ir atšaukiamos rezervacijos. |
+| PF5, PF6 | Treniruočių bei ataskaitų filtrai. Esamas veiksmų žurnalas: treniruotės, pasiūlymai, galimi laikai, atšaukiamos rezervacijos ir lankomumo pakeitimai. |
 
 Visiems šiame modulyje kuriamiems ar keičiamiems pasiūlymams reikalingas trenerio
 patvirtinimas. Juodraščiai ir pasiūlymai neužima salės – konfliktas su paskelbtomis
@@ -80,13 +93,34 @@ registruojama, paskelbimas išlieka, o pranešimas sistemoje neprarandamas.
 Django administravimo srityje tvarkaraščio modeliai yra tik peržiūrai; pakeitimai
 atliekami sistemos languose, kuriuose veikia tikrinimai ir veiksmų žurnalas.
 
+Lankomumas saugomas šio modulio `Lankomumas` modelyje, susietame su rezervacija
+ryšiu 1:1. Nesant įrašo laikoma, kad lankomumas nepažymėtas; jokie seni
+rezervacijų duomenys migracijos metu nekeičiami. Įrašas saugo žymą, žymėjimo laiką,
+trenerį ir versiją. Visas sąrašas keičiamas viena transakcija, užrakinant treniruotę
+ir rezervacijas; pasenusios formos ir svetimos rezervacijos atmetamos. Sukūrimas
+bei koregavimas registruojami bendrame veiksmų žurnale.
+
+Ataskaitose datos taikomos treniruotės pradžiai Lietuvos laiku. Numatyta paskutinių
+30 dienų ataskaita; galima rinktis visą istoriją. Užpildymas skaičiuojamas tik
+paskelbtoms treniruotėms iš aktyvių rezervacijų, o bendras procentas – iš bendro
+rezervacijų ir vietų skaičiaus (ne procentų vidurkio). Lankomumas vertinamas tik
+pasibaigusiose paskelbtose treniruotėse. Nepažymėti klientai ir būsimų / vykstančių
+treniruočių rezervacijos rodomi atskirai. Atšauktų rezervacijų istorija pateikiama
+atskirame rodiklyje, tačiau ji nedidina užpildymo ar faktinio lankomumo.
+CSV išlaiko tuos pačius filtrus, lietuviškus simbolius ir 24 val. laiką.
+
 ## Automatiniai testai
 
-Modulyje yra 32 testai: visas derinimo ir paskelbimo ciklas, atmetimas, pasenusios
+Modulyje yra 50 testų: visas derinimo ir paskelbimo ciklas, atmetimas, pasenusios
 formos, patvirtinimo anuliavimas, konfliktai ir gretimos treniruotės, narysčių
 galiojimas (įskaitant paskutinę dieną), vietų limitas po naujų rezervacijų,
 atšaukimas, šalinimas ir audito išlikimas, galimų laikų CRUD ir apsauga,
 prieigos ribojimas, CSRF, puslapių atvaizdavimas ir pranešimų gavėjai.
 Atskiras testas paleidžia dvi MySQL jungtis ir patikrina vienalaikį paskelbimą.
+18 lankomumo ir ataskaitų testų tikrina žymėjimą ir koregavimą, pasenusias formas,
+teises, atšauktas / svetimas rezervacijas, transakcijos atšaukimą, audito įrašus,
+suvestinių ir svertinio užpildymo tikslumą, filtrus, tuščias ataskaitas, CSV,
+diagramų skaitinius formatus ir laisvų vietų rodymą. Visų suvestinių bei diagramų
+duomenys gaunami viena agreguota užklausa.
 Datos įvedamos per kalendorių, o laikas – atskirame HH:MM lauke (00:00–23:59),
 kad naršyklės regioniniai nustatymai nepakeistų jo į AM/PM formatą.

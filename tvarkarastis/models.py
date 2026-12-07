@@ -138,3 +138,31 @@ class LaikoPasiulymas(models.Model):
 
     def __str__(self):
         return f"{self.pavadinimas} (v{self.versija}, {self.get_busena_display()})"
+
+
+class Lankomumas(models.Model):
+    class Zyma(models.TextChoices):
+        DALYVAVO = "dalyvavo", "Dalyvavo"
+        NEDALYVAVO = "nedalyvavo", "Nedalyvavo"
+        NEPAZYMETA = "nepazymeta", "Nepažymėta"
+
+    rezervacija = models.OneToOneField(
+        "rezervacijos.Rezervacija", on_delete=models.PROTECT,
+        related_name="lankomumas", verbose_name="Rezervacija",
+    )
+    zyma = models.CharField("Lankomumo žyma", max_length=20, choices=Zyma.choices, default="nepazymeta")
+    treneris = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
+                                 related_name="lankomumo_zymos", verbose_name="Pažymėjęs treneris")
+    zymeta_at = models.DateTimeField("Žymėjimo laikas", default=timezone.now)
+    versija = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        db_table = "treniruotes_lankomumas"
+        verbose_name = "lankomumo įrašas"
+        verbose_name_plural = "lankomumo įrašai"
+        constraints = [models.CheckConstraint(
+            condition=Q(zyma__in=["dalyvavo", "nedalyvavo", "nepazymeta"]), name="lankomumas_zyma_tinkama",
+        )]
+
+    def __str__(self):
+        return f"Rezervacija #{self.rezervacija_id}: {self.get_zyma_display()}"

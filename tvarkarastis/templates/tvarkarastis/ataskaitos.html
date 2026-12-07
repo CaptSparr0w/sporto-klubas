@@ -1,0 +1,52 @@
+{% extends "bendra/base.html" %}
+{% load static l10n %}
+{% block title %}Rezervacijų ir lankomumo ataskaitos{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{% static 'tvarkarastis/ataskaitos.css' %}">
+{% include "tvarkarastis/_meniu.html" %}
+<h1>Rezervacijų ir lankomumo ataskaitos</h1>
+<p>Pasirinkite laikotarpį ir filtrus, tada spauskite „Generuoti ataskaitą“. Rodomos treniruotės, kurių pradžia patenka į pasirinktą laikotarpį (Lietuvos laiku).</p>
+<form method="get" class="filtrai">
+  {% include "bendra/_forma.html" with forma=forma %}
+  <button type="submit" class="mygtukas">Generuoti ataskaitą</button>
+  <a href="{% url 'tvarkarastis:ataskaitos' %}" class="mygtukas mygtukas--antrinis">Paskutinės 30 dienų</a>
+  <a href="?nuo=&amp;iki=" class="mygtukas mygtukas--antrinis">Visa istorija</a>
+</form>
+{% if galioja %}
+<p>Sugeneruota: {{ sugeneruota_at|date:"Y-m-d H:i" }} · Treniruočių: {{ suvestine.treniruociu }} · <a class="mygtukas mygtukas--antrinis" href="?{{ csv_filtrai }}">Atsisiųsti CSV</a></p>
+<div class="korteles ataskaita__suvestine">
+  <div class="kortele"><h2>Rezervacijų iš viso</h2><strong>{{ suvestine.rezervaciju }}</strong><p>Aktyvių: {{ suvestine.aktyviu }} · Atšauktų: {{ suvestine.atsauktu }}</p></div>
+  <div class="kortele"><h2>Grupių užpildymas</h2><strong>{{ suvestine.uzpildymas }} %</strong><p>{{ suvestine.uzimtu }} rezervacijų / {{ suvestine.vietu }} vietų paskelbtose treniruotėse</p></div>
+  <div class="kortele"><h2>Faktinis lankomumas</h2><strong>{{ suvestine.dalyvavo }} dalyvavo</strong><p>Nedalyvavo: {{ suvestine.nedalyvavo }} · Nepažymėta: {{ suvestine.nepazymeta }}</p></div>
+  <div class="kortele"><h2>Dar nevertinama</h2><strong>{{ suvestine.dar_nevertinama }}</strong><p>Rezervacijos būsimose ir vykstančiose paskelbtose treniruotėse</p></div>
+</div>
+<p>Užpildymas = aktyvios rezervacijos / vietų limitas × 100 %. Bendras užpildymas apskaičiuojamas iš bendro vietų ir rezervacijų skaičiaus. Juodraščiai ir atšauktos treniruotės neįtraukiami į užpildymą ar lankomumą. Faktinis lankomumas vertinamas tik pasibaigusiose paskelbtose treniruotėse; atšauktos rezervacijos neįtraukiamos.</p>
+{% if treneriai %}
+<h2>Diagramos pagal trenerį</h2>
+<div class="ataskaita__grafikai">
+{% for g in treneriai %}<article class="kortele">
+  <h3>{{ g.treneris.vardas_pavarde }}</h3>
+  <p>Treniruočių: {{ g.treniruociu }}</p>
+  <label for="uzpildymas-{{ g.treneris.pk }}">Užpildymas: {{ g.uzpildymas }} % ({{ g.uzimtu }} / {{ g.vietu }})</label>
+  <progress id="uzpildymas-{{ g.treneris.pk }}" value="{{ g.uzpildymas|unlocalize }}" max="100">{{ g.uzpildymas }} %</progress>
+  {% if g.ivertinamu %}
+  <label for="dalyvavo-{{ g.treneris.pk }}">Dalyvavo: {{ g.dalyvavo }} / {{ g.ivertinamu }}</label>
+  <progress class="dalyvavo" id="dalyvavo-{{ g.treneris.pk }}" value="{{ g.dalyvavo|unlocalize }}" max="{{ g.ivertinamu|unlocalize }}">{{ g.dalyvavo }}</progress>
+  <label for="nedalyvavo-{{ g.treneris.pk }}">Nedalyvavo: {{ g.nedalyvavo }} / {{ g.ivertinamu }}</label>
+  <progress class="nedalyvavo" id="nedalyvavo-{{ g.treneris.pk }}" value="{{ g.nedalyvavo|unlocalize }}" max="{{ g.ivertinamu|unlocalize }}">{{ g.nedalyvavo }}</progress>
+  <label for="nepazymeta-{{ g.treneris.pk }}">Nepažymėta: {{ g.nepazymeta }} / {{ g.ivertinamu }}</label>
+  <progress class="nepazymeta" id="nepazymeta-{{ g.treneris.pk }}" value="{{ g.nepazymeta|unlocalize }}" max="{{ g.ivertinamu|unlocalize }}">{{ g.nepazymeta }}</progress>
+  {% else %}<p>Pasibaigusių treniruočių aktyvių rezervacijų nėra.</p>{% endif %}
+</article>{% endfor %}
+</div>{% endif %}
+<h2>Treniruočių duomenys</h2>
+<div class="lentele-apvalkalas"><table class="lentele">
+<thead><tr><th>Treniruotė</th><th>Pradžia</th><th>Treneris</th><th>Salė</th><th>Būsena</th><th>Visos rezervacijos</th><th>Aktyvios</th><th>Atšauktos</th><th>Vietų limitas</th><th>Laisvos vietos</th><th>Užpildymas (%)</th><th>Dalyvavo</th><th>Nedalyvavo</th><th>Nepažymėta</th></tr></thead>
+<tbody>{% for r in eilutes %}<tr>
+<td>{{ r.treniruote.pavadinimas }}</td><td>{{ r.treniruote.pradzia|date:"Y-m-d H:i" }}</td><td>{{ r.treniruote.treneris.vardas_pavarde }}</td><td>{{ r.treniruote.get_sale_display }}</td><td>{{ r.treniruote.get_busena_display }}</td>
+<td>{{ r.rezervaciju }}</td><td>{{ r.aktyviu }}</td><td>{{ r.atsauktu }}</td><td>{{ r.treniruote.vietu_limitas }}</td><td>{{ r.laisvos|default_if_none:"–" }}</td><td>{{ r.uzpildymas|default_if_none:"–" }}</td>
+{% if r.vertinama %}<td>{{ r.dalyvavo }}</td><td>{{ r.nedalyvavo }}</td><td>{{ r.nepazymeta }}</td>{% else %}<td colspan="3">Nevertinama</td>{% endif %}
+</tr>{% empty %}<tr><td colspan="14">Pagal pasirinktus filtrus duomenų nėra.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% else %}<p class="pranesimas pranesimas--error" role="alert">Ataskaita nesugeneruota. Pataisykite filtrų klaidas.</p>{% endif %}
+{% endblock %}

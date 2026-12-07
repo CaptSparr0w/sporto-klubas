@@ -6,17 +6,18 @@
 <p><a class="mygtukas" href="{% url 'tvarkarastis:kurti' %}">Sukurti treniruotę</a></p>
 <p>Tvarka: pasiūlymas → trenerio patvirtinimas → paskelbimas. Redaguojant paskelbtą treniruotę jos dabartiniai duomenys galioja iki naujo paskelbimo.</p>
 {% include "tvarkarastis/_filtrai.html" %}
-<table class="lentele">
-<thead><tr><th>Treniruotė</th><th>Treneris, salė</th><th>Būsena</th><th>Rezervacijos</th><th>Pasiūlymas</th><th>Veiksmai</th></tr></thead>
+<div class="lentele-apvalkalas"><table class="lentele">
+<thead><tr><th>Treniruotė</th><th>Treneris, salė</th><th>Būsena</th><th>Rezervacijos / limitas</th><th>Laisvos vietos</th><th>Pasiūlymas</th><th>Veiksmai</th></tr></thead>
 <tbody>{% for t in treniruotes %}<tr>
 <td>{{ t.pavadinimas }}<br>{{ t.pradzia|date:"Y-m-d H:i" }}–{{ t.pabaiga|date:"H:i" }}</td>
 <td>{{ t.treneris.vardas_pavarde }}<br>{{ t.get_sale_display }}</td>
 <td>{{ t.get_busena_display }}{% if t.paskelbta_at %}<br>{{ t.paskelbta_at|date:"Y-m-d H:i" }}{% endif %}</td>
 <td>{{ t.dalyviu_skaicius }} / {{ t.vietu_limitas }}</td>
+<td>{{ t.laisvos_vietos|default_if_none:"–" }}</td>
 <td>{% if t.pasiulymas %}{{ t.pasiulymas.get_busena_display }} (v{{ t.pasiulymas.versija }})<br>{{ t.pasiulymas.pradzia|date:"Y-m-d H:i" }}<br>{{ t.pasiulymas.treneris.vardas_pavarde }}{% else %}Pasiūlymo nėra{% endif %}</td>
 <td>{% if t.busena != 'atsaukta' %}<a href="{% url 'tvarkarastis:redaguoti' t.pk %}">Redaguoti pasiūlymą</a><br>
 {% if t.pasiulymas.busena == 'patvirtinta' %}<a href="{% url 'tvarkarastis:paskelbti' t.pk %}">Paskelbti</a><br>{% endif %}
 <a href="{% url 'tvarkarastis:atsaukti' t.pk %}">Atšaukti</a><br>{% endif %}
 <a href="{% url 'tvarkarastis:pasalinti' t.pk %}">Pašalinti be istorijos</a></td>
-</tr>{% empty %}<tr><td colspan="6">Treniruočių nėra.</td></tr>{% endfor %}</tbody></table>
+</tr>{% empty %}<tr><td colspan="7">Treniruočių nėra.</td></tr>{% endfor %}</tbody></table></div>
 {% endblock %}

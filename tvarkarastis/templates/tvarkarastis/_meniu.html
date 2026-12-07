@@ -1,7 +1,10 @@
-<nav class="eilute" aria-label="Tvarkaraščio valdymas">
+<nav class="filtrai" aria-label="Tvarkaraščio valdymas">
   <a class="mygtukas mygtukas--antrinis" href="{% url 'tvarkarastis:index' %}">Treniruotės</a>
   <a class="mygtukas mygtukas--antrinis" href="{% url 'tvarkarastis:laikai' %}">Galimi darbo laikai</a>
   <a class="mygtukas mygtukas--antrinis" href="{% url 'tvarkarastis:pasiulymai' %}">Laiko pasiūlymai</a>
   <a class="mygtukas mygtukas--antrinis" href="{% url 'tvarkarastis:pranesimai' %}">Pranešimai</a>
-  {% if user.yra_administratorius %}<a class="mygtukas mygtukas--antrinis" href="{% url 'tvarkarastis:zurnalas' %}">Veiksmų žurnalas</a>{% endif %}
+  {% if user.yra_administratorius %}
+  <a class="mygtukas mygtukas--antrinis" href="{% url 'tvarkarastis:ataskaitos' %}">Ataskaitos</a>
+  <a class="mygtukas mygtukas--antrinis" href="{% url 'tvarkarastis:zurnalas' %}">Veiksmų žurnalas</a>
+  {% endif %}
 </nav>

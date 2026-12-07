@@ -9,6 +9,7 @@
     {{ treniruote.pradzia|date:"Y-m-d H:i" }}
     · {{ treniruote.get_sale_display }}
 </p>
+{% if treniruote.pabaiga <= dabar %}<p><a class="mygtukas" href="{% url 'tvarkarastis:lankomumas' treniruote.pk %}">Registruoti arba koreguoti lankomumą</a></p>{% endif %}
 
 <p>
     <a class="mygtukas" href="{% url 'tvarkarastis:index' %}">
